@@ -7,7 +7,7 @@ Hecho en **Godot 4.7** con **GDScript**.
 
 1. Instalá [Godot 4.7](https://godotengine.org/download), versión estándar (no .NET).
 2. Abrí Godot → *Import* → elegí el `project.godot` de esta carpeta.
-3. F5 para jugar. Arranca en el menú: elegí un nivel con flechas + Enter, joystick o mouse.
+3. F5 para jugar. El recorrido es **Menú → Lobby → Elegir nivel → Nivel**.
 
 La primera vez que abrís el proyecto, Godot genera la carpeta `.godot/`. Está en el `.gitignore`: no se sube.
 
@@ -43,7 +43,16 @@ Los platos entregados vuelven por **PLATOS** a los pocos segundos.
 - Se pueden tirar ingredientes. Si caen sobre una mesada, un plato o una olla, se quedan ahí.
 - Lo que se cae del borde se pierde. Los platos, las ollas, las sartenes y el matafuego vuelven a su lugar.
 
-**Niveles:** `1-1` (ensaladas) y `1-2` (sopas y hamburguesas). Para sumar uno, se crea su `.tres` en `data/levels/` y se agrega a `LEVEL_PATHS` en `scripts/autoload/game.gd`.
+**Lobby:** cada jugador se suma y elige cocinero y color con su propio control: izquierda/derecha cambia el color, arriba/abajo el cocinero, agarrar = listo, dash = no listo. Cuando todos están listos, se pasa a elegir nivel.
+
+**Niveles y desbloqueo:** los niveles están agrupados en secciones (en `SECTIONS` de `scripts/autoload/game.gd`).
+- Un nivel se habilita con **al menos 1★ en el nivel anterior**.
+- El primer nivel de una sección, además, pide **la mitad de las estrellas posibles de la sección anterior**, redondeando para arriba si el total es impar.
+- Para probar sin restricciones, poné `UNLOCK_ALL = true` en `game.gd`.
+
+Por ahora hay tres niveles: 1-1 (ensaladas), 1-2 (sopas y hamburguesas) y 2-1 (todo junto).
+
+**Combo de propinas:** la propina depende de qué tan rápido entregues. Si entregás el pedido **más viejo** (el primero de la fila), la propina se multiplica por el combo actual y el combo sube: x1 → x2 → x3 → x4. Entregar uno fuera de orden, o dejar que se venza un pedido, lo vuelve a x1.
 
 **Pausa:** Esc, P o Menu/Options. Desde ahí podés reiniciar, ver los controles, cambiar opciones, volver a elegir nivel o salir del juego.
 
@@ -75,19 +84,21 @@ Hay 4 estrellas por nivel. La 4ª está pensada para que haya que rejugarlo.
 
 ```
 data/levels/          Niveles (.tres de LevelData)
-scenes/main.tscn      Menú principal (selector de niveles)
+scenes/main.tscn      Menú principal
+scenes/lobby.tscn     Lobby (cocinero y color por jugador)
+scenes/level_select.tscn  Selección de nivel por secciones
 scenes/level.tscn     Escena de nivel (carga el nivel elegido)
 scripts/
   autoload/           PlayerSlots (input por jugador), SaveService (guardado), Game (niveles y escenas), Settings (opciones)
   i18n/               Idiomas (I18n) y traducciones al inglés
-  data/               Catálogos: ingredientes, recetas, LevelData
+  data/               Catálogos: ingredientes, recetas, cocineros y colores, LevelData
   input/              SlotInput
   fx/                 Fuego, barras de progreso 3D
   items/              Item, Ingredient, Plate, olla, sartén, matafuego, Combine (reglas de combinación)
   level/              Level (arma el nivel y el ciclo de partida), OrderManager
-  player/             Chef
+  player/             Chef, ChefModel (aspecto del cocinero)
   stations/           Mesada, cajón, tabla, hornalla, tacho, entrega, devolución de platos
-  ui/                 HUD, menú principal, pausa/resultados, controles, opciones, reasignación
+  ui/                 HUD, menú principal, lobby, selección de nivel, pausa/resultados, controles, opciones, reasignación
 assets/ui/flags/      Banderas (SVG) del selector de idioma
 assets/               (próximamente) modelos, texturas, audio → van por Git LFS
 tools/                Scripts de ayuda (chequeo de traducciones)

@@ -2,8 +2,8 @@ class_name PauseMenu
 extends CanvasLayer
 ## Menú de pausa (Esc / P / Start) y pantalla de resultados al terminar el nivel.
 ##
-## Pausa:      Continuar · Reiniciar · Controles · Opciones · Elegir nivel · Salir del juego
-## Resultados: Reintentar · Siguiente nivel · Controles · Opciones · Elegir nivel · Salir
+## Pausa:      Continuar · Reiniciar · Controles · Opciones · Elegir nivel · Cambiar cocineros · Salir
+## Resultados: Reintentar · Siguiente nivel · ... (lo mismo, sin Continuar)
 ##
 ## Corre con PROCESS_MODE_ALWAYS para seguir funcionando con el árbol pausado.
 ## Si no entra en la ventana (ej. resultados a 720p), la zona central scrollea.
@@ -47,7 +47,8 @@ func _ready() -> void:
 	controls_button.pressed.connect(_open_sub_screen.bind(ControlsScreen, controls_button))
 	var options_button := _add_button(column, "Opciones", Callable())
 	options_button.pressed.connect(_open_sub_screen.bind(OptionsScreen, options_button))
-	_menu_button = _add_button(column, "Elegir nivel", Game.go_to_menu)
+	_menu_button = _add_button(column, "Elegir nivel", Game.go_to_level_select)
+	_add_button(column, "Cambiar cocineros", Game.go_to_lobby)
 	_quit_button = _add_button(column, "Salir del juego", Game.quit_game)
 
 

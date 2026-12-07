@@ -129,4 +129,53 @@ const MESSAGES := {
 	# --- Niveles ---
 	"Ensaladas de prueba": "Salad warm-up",
 	"Sopas y hamburguesas": "Soups and burgers",
+
+	# --- Menú principal / lobby ---
+	"Jugar": "Play",
+	"Co-op caótico de cocina para 1 a 4 jugadores": "Chaotic co-op cooking for 1 to 4 players",
+	"Cocineros": "Chefs",
+	"Cada uno con su control: izquierda/derecha cambia el color, arriba/abajo el cocinero, agarrar = listo, dash = no listo.":
+		"Everyone uses their own controller: left/right changes color, up/down changes chef, grab = ready, dash = not ready.",
+	"Jugador %d": "Player %d",
+	"Libre": "Free",
+	"Apretá agarrar para sumarte": "Press grab to join",
+	"Agarrar = listo": "Grab = ready",
+	"¡LISTO!": "READY!",
+	"Cocinero: %s": "Chef: %s",
+	"Color: %s": "Color: %s",
+	"Listos: %d/%d · se sigue cuando estén todos": "Ready: %d/%d · starts when everyone is ready",
+	"¡A cocinar!": "Let's cook!",
+	"Volver (Esc / Options)": "Back (Esc / Options)",
+	"Cambiar cocineros": "Change chefs",
+
+	# --- Cocineros y colores ---
+	"Clásico": "Classic",
+	"Petiso": "Shorty",
+	"Bigotudo": "Mustache",
+	"De gorra": "Cap",
+	"Pelado": "Baldy",
+	"Deportista": "Sporty",
+	"Rojo": "Red",
+	"Azul": "Blue",
+	"Amarillo": "Yellow",
+	"Verde": "Green",
+	"Violeta": "Purple",
+	"Naranja": "Orange",
+	"Celeste": "Sky blue",
+	"Rosa": "Pink",
+
+	# --- Selección de niveles ---
+	"Volver al lobby": "Back to lobby",
+	"BLOQUEADO": "LOCKED",
+	"Necesitás %d★ en «%s»": "You need %d★ in “%s”",
+	"Conseguí 1★ en %s": "Get 1★ in %s",
+	"La cocina del barrio": "The neighborhood kitchen",
+	"Hora pico": "Rush hour",
+	"Todo junto": "All together",
+	"¡Nuevo nivel desbloqueado!": "New level unlocked!",
+
+	# --- Combo de propinas ---
+	"Propina x%d": "Tip x%d",
+	"propina x%d": "tip x%d",
+	"Mejor combo: x%d": "Best combo: x%d",
 }

@@ -12,6 +12,9 @@ var _time_label: Label
 var _score_label: Label
 var _center_label: Label
 var _hint_label: Label
+var _combo_label: Label
+var _popup_label: Label      ## "+45  propina x3" que aparece al entregar y se desvanece.
+var _popup_time := 0.0
 
 
 func _ready() -> void:
@@ -36,6 +39,11 @@ func _ready() -> void:
 	top_right.add_child(_time_label)
 	_score_label = _make_label(28, HORIZONTAL_ALIGNMENT_RIGHT)
 	top_right.add_child(_score_label)
+	_combo_label = _make_label(24, HORIZONTAL_ALIGNMENT_RIGHT)
+	top_right.add_child(_combo_label)
+	_popup_label = _make_label(30, HORIZONTAL_ALIGNMENT_RIGHT)
+	_popup_label.modulate.a = 0.0
+	top_right.add_child(_popup_label)
 
 	_center_label = _make_label(52, HORIZONTAL_ALIGNMENT_CENTER)
 	_center_label.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -50,9 +58,10 @@ func _ready() -> void:
 	_hint_label.offset_bottom = -16
 	root.add_child(_hint_label)
 
-	for label in [_time_label, _score_label, _center_label, _hint_label]:
+	for label in [_time_label, _score_label, _center_label, _hint_label, _combo_label, _popup_label]:
 		(label as Label).auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # se arman traducidos
 	level.order_manager.orders_changed.connect(_rebuild_orders)
+	level.order_manager.delivered.connect(_on_delivered)
 	_rebuild_orders()
 
 
@@ -61,7 +70,16 @@ func _notification(what: int) -> void:
 		_rebuild_orders()
 
 
-func _process(_delta: float) -> void:
+func _on_delivered(points: int, _tip: int, combo: int) -> void:
+	_popup_label.text = "+%d" % points
+	if combo > 1:
+		_popup_label.text += "  " + I18n.t("propina x%d") % combo
+	_popup_time = 1.6
+
+
+func _process(delta: float) -> void:
+	_popup_time = maxf(_popup_time - delta, 0.0)
+	_popup_label.modulate.a = clampf(_popup_time / 0.6, 0.0, 1.0)
 	var om := level.order_manager
 	for i in mini(_order_bars.size(), om.orders.size()):
 		var order := om.orders[i]
@@ -69,6 +87,10 @@ func _process(_delta: float) -> void:
 
 	_time_label.text = _format_time(level.time_left)
 	_score_label.text = I18n.t("Puntos: %d") % om.score
+	_combo_label.text = I18n.t("Propina x%d") % om.combo
+	var combo_colors := [Color(0.8, 0.8, 0.8), Color(0.6, 0.9, 1.0), Color(0.5, 1.0, 0.5),
+			Color(1.0, 0.85, 0.3), Color(1.0, 0.5, 0.3)]
+	_combo_label.add_theme_color_override("font_color", combo_colors[clampi(om.combo, 0, 4)])
 	var join_hint: String = PlayerSlots.join_hint()
 	var pause_hint := I18n.t("Pausa: Esc · Menu / Options")
 

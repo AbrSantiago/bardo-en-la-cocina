@@ -1,12 +1,21 @@
 class_name OrderManager
 extends Node
 ## Pedidos: aparecen cada tanto, vencen si no se entregan a tiempo y suman
-## puntos (+ propina según qué tan rápido se entregó). Corre solo en el host.
+## puntos + propina. Corre solo en el host.
+##
+## Combo de propinas (como Overcooked 2):
+##   - La propina base depende de qué tan rápido se entregó (0..MAX_TIP).
+##   - Entregar el pedido MÁS VIEJO (el primero de la fila) multiplica la propina
+##     por el combo actual y lo sube (x1 -> x2 -> x3 -> x4 tope).
+##   - Entregar uno fuera de orden o dejar vencer un pedido corta el combo a x1.
 
 signal orders_changed
+signal delivered(points: int, tip: int, combo: int)
+signal combo_changed(combo: int)
 
 const FAIL_PENALTY := 10
 const MAX_TIP := 8
+const MAX_COMBO := 4
 
 var data: LevelData
 var orders: Array[Dictionary] = []   ## {recipe_id, time_left, time_limit}
@@ -14,6 +23,8 @@ var score := 0
 var delivered_count := 0
 var failed_count := 0
 var running := false
+var combo := 1
+var best_combo := 1
 
 var _spawn_timer := 0.0
 
@@ -45,6 +56,7 @@ func _physics_process(delta: float) -> void:
 			score = maxi(score - FAIL_PENALTY, 0)
 			failed_count += 1
 			changed = true
+			_set_combo(1)
 
 	_spawn_timer -= delta
 	if orders.is_empty() or (_spawn_timer <= 0.0 and orders.size() < data.max_orders):
@@ -64,9 +76,16 @@ func try_deliver(contents: Array[String]) -> bool:
 		var recipe_id: String = order["recipe_id"]
 		if Recipes.matches(recipe_id, contents):
 			var remaining := float(order["time_left"]) / float(order["time_limit"])
-			score += Recipes.points(recipe_id) + int(round(remaining * MAX_TIP))
+			var in_order := i == 0
+			var applied_combo := combo if in_order else 1
+			best_combo = maxi(best_combo, applied_combo)
+			var tip := int(round(remaining * MAX_TIP)) * applied_combo
+			var points := Recipes.points(recipe_id) + tip
+			score += points
 			delivered_count += 1
 			orders.remove_at(i)
+			_set_combo(mini(combo + 1, MAX_COMBO) if in_order else 1)
+			delivered.emit(points, tip, applied_combo)
 			orders_changed.emit()
 			return true
 	return false
@@ -82,3 +101,10 @@ func _add_order() -> void:
 		"time_left": data.order_time_limit_sec,
 		"time_limit": data.order_time_limit_sec,
 	})
+
+
+func _set_combo(value: int) -> void:
+	if value == combo:
+		return
+	combo = value
+	combo_changed.emit(combo)

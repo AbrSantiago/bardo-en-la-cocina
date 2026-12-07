@@ -23,9 +23,11 @@ La regla general es **gameplay primero, arte después**: con greybox se ve rápi
 - [x] Vibración, tamaño de interfaz, reasignación de teclado y joystick
 - [x] Menús con scroll y UI que escala con la ventana
 - [ ] Modo daltónico (investigar primero: qué colores distinguen ingredientes y jugadores)
-- [ ] Desbloqueo de niveles por estrellas (o todo abierto: a decidir)
-- [ ] Lobby antes del nivel: ver quién está sumado, elegir personaje/color
-- [ ] Combo de propinas: entregar en orden sube el multiplicador (como Overcooked 2)
+- [x] Secciones y desbloqueo: 1★ en el nivel anterior + la mitad de las estrellas de la sección anterior
+- [x] Lobby: cada jugador elige cocinero y color con su control
+- [x] Combo de propinas x1–x4 por entregar en orden
+- [ ] Editor de cocinero (accesorios, gorros, caras) cuando haya modelos reales
+- [ ] Recordar el cocinero/color elegido por cada dispositivo
 
 ## Fase 3 — Más gameplay
 - [ ] Platos sucios + pileta para lavarlos

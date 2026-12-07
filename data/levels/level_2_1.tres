@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="1_leveldata"]
+
+[resource]
+script = ExtResource("1_leveldata")
+level_id = "2-1"
+display_name = "Todo junto"
+layout = "CCTLOCKKCHHJCC
+C............C
+F..S......S..E
+P...CC..CC...E
+P............R
+C..S......S..C
+CXCMCB  CCCCCC"
+duration_sec = 240.0
+recipe_ids = PackedStringArray("ensalada_mixta", "ensalada_completa", "sopa_tomate", "hamburguesa", "hamburguesa_completa")
+star_thresholds = PackedInt32Array(100, 220, 340, 460)
+order_interval_sec = 15.0
+order_time_limit_sec = 75.0
+max_orders = 5

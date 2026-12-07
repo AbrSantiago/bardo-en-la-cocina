@@ -23,6 +23,7 @@ const REACH_POS := Vector3(0, 0.6, -0.75)
 
 var slot := 0
 var color := Color.WHITE
+var style := 0                  ## Índice en ChefStyles.STYLES.
 var spawn_point := Vector3.ZERO
 var items_root: Node3D          ## Dónde quedan los items sueltos.
 var held_item: Item = null
@@ -212,33 +213,8 @@ func _build_body() -> void:
 	collision.position.y = 0.55
 	add_child(collision)
 
-	var body := MeshInstance3D.new()
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.32
-	body_mesh.height = 1.1
-	body.mesh = body_mesh
-	body.position.y = 0.55
-	body.material_override = Item.make_mat(color)
-	add_child(body)
-
-	var hat := MeshInstance3D.new()
-	var hat_mesh := CylinderMesh.new()
-	hat_mesh.top_radius = 0.27
-	hat_mesh.bottom_radius = 0.2
-	hat_mesh.height = 0.35
-	hat.mesh = hat_mesh
-	hat.position.y = 1.25
-	hat.material_override = Item.make_mat(Color(0.97, 0.97, 0.97))
-	add_child(hat)
-
-	var nose := MeshInstance3D.new()
-	var nose_mesh := SphereMesh.new()
-	nose_mesh.radius = 0.09
-	nose_mesh.height = 0.18
-	nose.mesh = nose_mesh
-	nose.position = Vector3(0, 0.85, -0.32)
-	nose.material_override = Item.make_mat(Color(1.0, 0.76, 0.62))
-	add_child(nose)
+	# Aspecto elegido en el lobby (la colisión es la misma para todos).
+	add_child(ChefModel.create(style, color))
 
 
 func _build_hand_and_reach() -> void:

@@ -26,12 +26,14 @@ PATTERNS = [
     rf'_add_action_row\(\s*{STR}',
     rf'_add_front_label\(\s*{STR}',
     rf'"nombre":\s*{STR}',
+    rf'"name":\s*{STR}',
     rf'_add_button\(\s*\w+\s*,\s*{STR}',
     rf'label_text\s*=\s*{STR}',
     rf'_resolution_row\.label_text = {STR} if windowed else {STR}',
 ]
 # Constantes cuyas cadenas son todas claves.
 CONST_BLOCKS = ["WINDOW_MODE_NAMES", "VSYNC_NAMES", "MSAA_NAMES", "HEADERS", "ACTION_NAMES"]
+# Claves dentro de diccionarios de datos ("nombre": "...", "name": "...").
 IGNORE = {"", "...", "kb2", "L1", "L3", "R1", "R3", "Share", "Options",
           "Up", "Down", "Left", "Right", "Bardo en la Cocina", "VSync", "Video", "Audio", "Dash", "Xbox", "PlayStation",
           "Esc", "Esc / P", "%d %%", "No", "2x", "4x", "8x", "Mailbox (triple buffer)",

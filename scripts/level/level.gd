@@ -84,6 +84,7 @@ func _spawn_chef(slot: int) -> void:
 	chef.name = "Chef%d" % (slot + 1)
 	chef.slot = slot
 	chef.color = PlayerSlots.color_for(slot)
+	chef.style = PlayerSlots.style_for(slot)
 	chef.items_root = _items_root
 	if not _spawn_points.is_empty():
 		chef.spawn_point = _spawn_points[slot % _spawn_points.size()]
@@ -103,7 +104,9 @@ func _finish() -> void:
 	var score := order_manager.score
 	var stars := level_data.stars_for(score)
 	var previous_best := SaveService.best_score(level_data.level_id)
+	var unlocked_before: int = Game.unlocked_count()
 	var new_best: bool = SaveService.record_result(level_data.level_id, score, stars)
+	var newly_unlocked: int = Game.unlocked_count() - unlocked_before
 	result = {
 		"score": score,
 		"stars": stars,
@@ -111,6 +114,8 @@ func _finish() -> void:
 		"new_best": new_best,
 		"delivered": order_manager.delivered_count,
 		"failed": order_manager.failed_count,
+		"best_combo": order_manager.best_combo,
+		"unlocked": newly_unlocked,
 	}
 	_pause_menu.show_results()
 
@@ -126,6 +131,9 @@ func results_text() -> String:
 	else:
 		text += "  ·  " + I18n.t("Récord: %d") % int(result["best"])
 	text += "\n" + I18n.t("Entregados: %d   Perdidos: %d") % [int(result["delivered"]), int(result["failed"])]
+	text += "   " + I18n.t("Mejor combo: x%d") % int(result["best_combo"])
+	if int(result["unlocked"]) > 0:
+		text += "\n" + I18n.t("¡Nuevo nivel desbloqueado!")
 	return text
 
 

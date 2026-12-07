@@ -25,13 +25,6 @@ signal joy_button_just_pressed(joy: int, button: int)
 const MAX_PLAYERS := 4
 const STICK_DEADZONE := 0.25
 
-const SLOT_COLORS := [
-	Color(0.92, 0.33, 0.30),  # rojo
-	Color(0.30, 0.55, 0.95),  # azul
-	Color(0.95, 0.78, 0.22),  # amarillo
-	Color(0.45, 0.82, 0.38),  # verde
-]
-
 const KEYBOARD_SCHEMES: Array[String] = ["kb1", "kb2"]
 const MOVE_ACTIONS: Array[String] = ["up", "down", "left", "right"]
 const BUTTON_ACTIONS: Array[String] = ["grab", "action", "dash"]
@@ -105,6 +98,7 @@ var menu_input_enabled := true
 
 var _devices: Array[String] = []    # dispositivo por slot: "kb1", "kb2", "joy:0", ...
 var _inputs: Array[SlotInput] = []
+var _profiles: Array[Dictionary] = []   # por slot: {"style": int, "color": int} (se elige en el lobby)
 var _joy_now := {}                  # joy_id -> {boton: bool} de este frame
 var _joy_prev := {}                 # idem, frame anterior
 var _joy_map := DEFAULT_JOY.duplicate()
@@ -140,8 +134,40 @@ func get_input(slot: int) -> SlotInput:
 	return _inputs[slot]
 
 
+# --- Perfil de cada jugador (cocinero y color) ------------------------------------
+
 func color_for(slot: int) -> Color:
-	return SLOT_COLORS[slot % SLOT_COLORS.size()]
+	return ChefStyles.color(color_index_for(slot))
+
+
+func color_index_for(slot: int) -> int:
+	return _profiles[slot]["color"]
+
+
+func style_for(slot: int) -> int:
+	return _profiles[slot]["style"]
+
+
+func cycle_style(slot: int, direction: int) -> void:
+	_profiles[slot]["style"] = wrapi(style_for(slot) + direction, 0, ChefStyles.style_count())
+
+
+## Pasa al siguiente color que no esté usando otro jugador.
+func cycle_color(slot: int, direction: int) -> void:
+	var index := color_index_for(slot)
+	for _i in ChefStyles.color_count():
+		index = wrapi(index + direction, 0, ChefStyles.color_count())
+		if not _color_taken(index, slot):
+			_profiles[slot]["color"] = index
+			return
+
+
+func _color_taken(color_index: int, except_slot: int) -> bool:
+	for slot in _profiles.size():
+		if slot != except_slot and color_index_for(slot) == color_index:
+			return true
+	return false
+
 
 
 func device_label(slot: int) -> String:
@@ -442,7 +468,12 @@ func _check_joins() -> void:
 func _join(device: String) -> void:
 	if _devices.size() >= MAX_PLAYERS:
 		return
+	var slot := _devices.size()
 	_devices.append(device)
 	_inputs.append(SlotInput.new())
-	player_joined.emit(_devices.size() - 1)
+	var color_index := 0
+	while _color_taken(color_index, slot) and color_index < ChefStyles.color_count() - 1:
+		color_index += 1
+	_profiles.append({"style": slot % ChefStyles.style_count(), "color": color_index})
+	player_joined.emit(slot)
 	rumble(_devices.size() - 1, 0.4, 0.2, 0.15)
