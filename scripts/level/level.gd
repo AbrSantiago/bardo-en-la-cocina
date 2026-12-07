@@ -265,17 +265,16 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color(0.82, 0.84, 0.95)
 	env.ambient_light_energy = 0.75     # con toon, el ambiente "rellena" el lado en sombra
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
-	# Oclusión ambiental: sombritas en uniones de mesadas, debajo de ollas, etc.
+	env.tonemap_exposure = 1.0
+	# Oclusión ambiental suave: sombritas en uniones de mesadas, debajo de ollas, etc.
 	env.ssao_enabled = Settings.ssao
-	env.ssao_radius = 0.6
-	env.ssao_intensity = 1.6
-	# Brillo suave para lo que emite luz (fuego).
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_hdr_threshold = 1.1
+	env.ssao_radius = 0.35
+	env.ssao_intensity = 0.9
+	env.ssao_power = 1.2
+	# Sin glow: hacía que todo lo blanco "sangrara" luz y los bordes se vieran borrosos.
+	env.glow_enabled = false
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.08
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	world_env.add_to_group("world_environment")
@@ -285,7 +284,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-62, 25, 0)
 	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.light_energy = 1.15
+	sun.light_energy = 1.05
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.5
 	sun.shadow_blur = 1.5
