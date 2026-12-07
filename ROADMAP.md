@@ -19,7 +19,10 @@ La regla general es **gameplay primero, arte después**: con greybox se ve rápi
 - [x] Pantalla de resultados con reintentar / siguiente nivel
 - [x] Opciones de video y audio: modo de ventana, resolución, VSync, tope de FPS, contador de FPS, MSAA, escala 3D, sombras, volumen
 - [x] Pantalla de controles (Xbox y PlayStation por separado); menús con cualquier joystick
-- [ ] Más opciones: idioma, vibración, accesibilidad (tamaño de UI, daltonismo), remapeo de teclas
+- [x] Idioma castellano (AR) / inglés (US) con banderas
+- [x] Vibración, tamaño de interfaz, reasignación de teclado y joystick
+- [x] Menús con scroll y UI que escala con la ventana
+- [ ] Modo daltónico (investigar primero: qué colores distinguen ingredientes y jugadores)
 - [ ] Desbloqueo de niveles por estrellas (o todo abierto: a decidir)
 - [ ] Lobby antes del nivel: ver quién está sumado, elegir personaje/color
 - [ ] Combo de propinas: entregar en orden sube el multiplicador (como Overcooked 2)

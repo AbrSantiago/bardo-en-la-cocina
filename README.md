@@ -60,6 +60,12 @@ Desde el menú principal o la pausa. Se guardan en `user://settings.cfg` y se ap
 - **Escala de render 3D:** 50–100 %, para ganar rendimiento
 - **Sombras**
 - **Volumen general**
+- **Idioma:** castellano (AR) o inglés (US), con banderas. Se cambia al instante
+- **Vibración:** desactivada o 25–100 % (al hacer dash, tirar, caerse o cuando algo se prende fuego)
+- **Tamaño de la interfaz:** 75–150 %
+- **Reasignar controles:** los dos esquemas de teclado y los botones del joystick. Si elegís una tecla que ya está en uso, se intercambian
+
+La interfaz escala con el tamaño de la ventana, y las pantallas de menú scrollean si el contenido no entra (por ejemplo, a 720p).
 
 > Al probar desde el editor, si el juego corre embebido en la ventana del editor, los modos de ventana y la resolución no se ven. Para probarlos, desactivá *Embed Game* en la pestaña Game o usá un build exportado.
 
@@ -73,6 +79,7 @@ scenes/main.tscn      Menú principal (selector de niveles)
 scenes/level.tscn     Escena de nivel (carga el nivel elegido)
 scripts/
   autoload/           PlayerSlots (input por jugador), SaveService (guardado), Game (niveles y escenas), Settings (opciones)
+  i18n/               Idiomas (I18n) y traducciones al inglés
   data/               Catálogos: ingredientes, recetas, LevelData
   input/              SlotInput
   fx/                 Fuego, barras de progreso 3D
@@ -80,8 +87,10 @@ scripts/
   level/              Level (arma el nivel y el ciclo de partida), OrderManager
   player/             Chef
   stations/           Mesada, cajón, tabla, hornalla, tacho, entrega, devolución de platos
-  ui/                 HUD, menú principal, pausa/resultados, controles, opciones
+  ui/                 HUD, menú principal, pausa/resultados, controles, opciones, reasignación
+assets/ui/flags/      Banderas (SVG) del selector de idioma
 assets/               (próximamente) modelos, texturas, audio → van por Git LFS
+tools/                Scripts de ayuda (chequeo de traducciones)
 ```
 
 ## Armar niveles
@@ -98,6 +107,20 @@ Cajones: T tomate · L lechuga · O cebolla · M carne · B pan
 ```
 
 En el mismo `.tres` van la duración, las recetas posibles y los umbrales de las 4 estrellas.
+
+## Idiomas
+
+Los textos se escriben en castellano directamente en el código: ese texto es la clave de traducción.
+El inglés está en `scripts/i18n/strings_en.gd`. Si agregás un texto, sumá su traducción ahí y corré:
+
+```
+python tools/check_translations.py
+```
+
+El script avisa si a algún texto le falta la traducción.
+
+- Textos fijos de `Label`/`Button`: se asignan en castellano y Godot los traduce solo.
+- Textos armados en código (con números, etc.): `I18n.t("...")`, y se rearman en `NOTIFICATION_TRANSLATION_CHANGED`.
 
 ## Reglas de arquitectura
 

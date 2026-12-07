@@ -114,6 +114,7 @@ func ignite() -> void:
 	_fire_fx = FireFx.new()
 	_fire_fx.position.y = SIZE.y
 	add_child(_fire_fx)
+	PlayerSlots.rumble_all(0.4, 0.8, 0.45)
 
 
 ## Le baja "vida" al fuego. Con 1.0 en total se apaga.

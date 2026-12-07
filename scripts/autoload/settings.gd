@@ -1,7 +1,8 @@
 extends Node
 ## Autoload "Settings".
 ##
-## Opciones de video y audio: se guardan en user://settings.cfg (ConfigFile) y
+## Opciones (video, audio, idioma, accesibilidad, controles): se guardan en
+## user://settings.cfg (ConfigFile) y
 ## se aplican al arrancar y cada vez que se cambia algo en la pantalla de opciones.
 ##
 ## Para sumar una opción: variable + constante con los valores posibles +
@@ -28,6 +29,10 @@ const RENDER_SCALES: Array[float] = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
 const VOLUME_STEPS := 10   ## Volumen de 0 a 100 % en pasos de 10.
 
+const VIBRATION_LEVELS: Array[float] = [0.0, 0.25, 0.5, 0.75, 1.0]
+
+const UI_SCALES: Array[float] = [0.75, 0.85, 1.0, 1.15, 1.3, 1.5]
+
 # Valores actuales (con sus defaults).
 var window_mode := "windowed"
 var resolution := Vector2i(1280, 720)
@@ -38,6 +43,12 @@ var msaa := 1               ## 0..3 (Viewport.MSAA_DISABLED .. MSAA_8X)
 var render_scale := 1.0
 var shadows := true
 var master_volume := 1.0    ## 0..1
+var language := ""          ## "es" / "en"; vacío = según el sistema operativo.
+var vibration := 1.0        ## Intensidad de vibración 0..1 (0 = apagada).
+var ui_scale := 1.0
+## Reasignación de controles: solo se guardan los cambios respecto del default.
+var key_bindings := {}      ## "kb1_grab" -> [physical_keycode, location]
+var joy_bindings := {}      ## "grab" -> JoyButton
 
 var _fps_layer: CanvasLayer
 var _fps_label: Label
@@ -47,6 +58,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_fps_counter()
 	_load()
+	if language.is_empty():
+		language = I18n.default_language()
 	apply()
 
 
@@ -82,6 +95,10 @@ func apply() -> void:
 	AudioServer.set_bus_volume_db(master, linear_to_db(maxf(master_volume, 0.0001)))
 	AudioServer.set_bus_mute(master, master_volume <= 0.0)
 	_fps_layer.visible = show_fps
+	I18n.set_language(language)
+	root.content_scale_factor = ui_scale
+	if PlayerSlots.is_node_ready():
+		PlayerSlots.apply_bindings()
 
 
 func save() -> void:
@@ -95,6 +112,11 @@ func save() -> void:
 	cfg.set_value("video", "render_scale", render_scale)
 	cfg.set_value("video", "shadows", shadows)
 	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("general", "language", language)
+	cfg.set_value("accessibility", "vibration", vibration)
+	cfg.set_value("accessibility", "ui_scale", ui_scale)
+	cfg.set_value("input", "keys", key_bindings)
+	cfg.set_value("input", "joy", joy_bindings)
 	var err := cfg.save(SAVE_PATH)
 	if err != OK:
 		push_warning("No se pudieron guardar las opciones: %s" % error_string(err))
@@ -126,6 +148,17 @@ func _load() -> void:
 	render_scale = clampf(float(cfg.get_value("video", "render_scale", render_scale)), 0.25, 1.0)
 	shadows = bool(cfg.get_value("video", "shadows", shadows))
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", master_volume)), 0.0, 1.0)
+	var lang: String = cfg.get_value("general", "language", language)
+	if I18n.LANGUAGES.has(lang):
+		language = lang
+	vibration = clampf(float(cfg.get_value("accessibility", "vibration", vibration)), 0.0, 1.0)
+	ui_scale = clampf(float(cfg.get_value("accessibility", "ui_scale", ui_scale)), 0.5, 2.0)
+	var keys: Variant = cfg.get_value("input", "keys", {})
+	if keys is Dictionary:
+		key_bindings = keys
+	var joy: Variant = cfg.get_value("input", "joy", {})
+	if joy is Dictionary:
+		joy_bindings = joy
 
 
 func _apply_window() -> void:
@@ -183,3 +216,9 @@ func _build_fps_counter() -> void:
 	_fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_fps_label.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
 	_fps_layer.add_child(_fps_label)
+
+
+## Vuelve todos los controles a su asignación de fábrica.
+func reset_bindings() -> void:
+	key_bindings.clear()
+	joy_bindings.clear()

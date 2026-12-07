@@ -28,6 +28,12 @@ PlayerSlots="*res://scripts/autoload/player_slots.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/vsync/vsync_mode=1
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[internationalization]
+
+locale/fallback="es_AR"
 
 [layer_names]
 

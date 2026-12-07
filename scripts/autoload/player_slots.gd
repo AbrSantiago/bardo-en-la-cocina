@@ -14,8 +14,13 @@ extends Node
 ## no responde. Para que TODOS los mandos anden igual, acá se sacan los eventos de
 ## joystick de esas acciones y se "inyectan" a partir de la misma lectura directa
 ## que usa el gameplay. El teclado y el mouse siguen por el camino normal de Godot.
+##
+## Controles reasignables: los defaults están acá; los cambios del jugador se
+## guardan en Settings (key_bindings / joy_bindings) y se aplican con apply_bindings().
 
 signal player_joined(slot: int)
+## Cualquier botón de joystick recién apretado (lo usa la pantalla de reasignación).
+signal joy_button_just_pressed(joy: int, button: int)
 
 const MAX_PLAYERS := 4
 const STICK_DEADZONE := 0.25
@@ -27,9 +32,13 @@ const SLOT_COLORS := [
 	Color(0.45, 0.82, 0.38),  # verde
 ]
 
-## Teclas por posición física (layout US). Anda igual en teclado latinoamericano.
-## Cada entrada: [keycode, ubicación] (para distinguir Shift/Ctrl izquierdo y derecho).
-const KEYBOARD_LAYOUTS := {
+const KEYBOARD_SCHEMES: Array[String] = ["kb1", "kb2"]
+const MOVE_ACTIONS: Array[String] = ["up", "down", "left", "right"]
+const BUTTON_ACTIONS: Array[String] = ["grab", "action", "dash"]
+
+## Teclas por defecto, por posición física (layout US: anda igual en teclado latinoamericano).
+## Cada entrada: [keycode físico, ubicación] (para distinguir Shift/Ctrl izquierdo y derecho).
+const DEFAULT_KEYS := {
 	"kb1": {
 		"up": [KEY_W, KEY_LOCATION_UNSPECIFIED],
 		"down": [KEY_S, KEY_LOCATION_UNSPECIFIED],
@@ -51,19 +60,32 @@ const KEYBOARD_LAYOUTS := {
 }
 
 ## Botones de joystick por POSICIÓN (Godot usa nombres Xbox para todos los mandos):
-##   abajo   = A (Xbox) / Cruz (PlayStation)
-##   derecha = B (Xbox) / Círculo (PlayStation)
-##   izq.    = X (Xbox) / Cuadrado (PlayStation)
-##   Start   = Menu (Xbox) / Options (PlayStation)
-const JOY_GRAB := JOY_BUTTON_A
-const JOY_ACTION := JOY_BUTTON_X
-const JOY_DASH := JOY_BUTTON_B
+##   abajo = A / Cruz · derecha = B / Círculo · izquierda = X / Cuadrado · arriba = Y / Triángulo
+const DEFAULT_JOY := {"grab": JOY_BUTTON_A, "action": JOY_BUTTON_X, "dash": JOY_BUTTON_B}
+
+## Botones que se pueden asignar a acciones (Start queda reservado para la pausa).
+const ASSIGNABLE_JOY_BUTTONS: Array[int] = [
+	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y,
+	JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER,
+	JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_BACK,
+]
+## Nombre de cada botón: [Xbox, PlayStation].
+const JOY_BUTTON_NAMES := {
+	JOY_BUTTON_A: ["A", "Cruz"],
+	JOY_BUTTON_B: ["B", "Círculo"],
+	JOY_BUTTON_X: ["X", "Cuadrado"],
+	JOY_BUTTON_Y: ["Y", "Triángulo"],
+	JOY_BUTTON_LEFT_SHOULDER: ["LB", "L1"],
+	JOY_BUTTON_RIGHT_SHOULDER: ["RB", "R1"],
+	JOY_BUTTON_LEFT_STICK: ["LS", "L3"],
+	JOY_BUTTON_RIGHT_STICK: ["RS", "R3"],
+	JOY_BUTTON_BACK: ["View", "Share"],
+	JOY_BUTTON_START: ["Menu", "Options"],
+}
+
+## Menús: aceptar/volver fijos por posición (abajo = elegir, derecha = volver).
 const JOY_MENU_ACCEPT := JOY_BUTTON_A
 const JOY_MENU_CANCEL := JOY_BUTTON_B
-const _JOY_POLLED := [
-	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_START,
-	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT,
-]
 
 ## Navegación de menús con joystick.
 const MENU_STICK_THRESHOLD := 0.5
@@ -73,22 +95,28 @@ const _UI_ACTIONS := [
 	"ui_accept", "ui_select", "ui_cancel", "ui_up", "ui_down", "ui_left", "ui_right",
 	"ui_focus_next", "ui_focus_prev", "ui_page_up", "ui_page_down", "ui_home", "ui_end",
 ]
+const _JOY_DPAD := [
+	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT,
+]
 
 var accepting_joins := true
+## Se apaga mientras la pantalla de reasignación espera un botón.
+var menu_input_enabled := true
 
 var _devices: Array[String] = []    # dispositivo por slot: "kb1", "kb2", "joy:0", ...
 var _inputs: Array[SlotInput] = []
 var _joy_now := {}                  # joy_id -> {boton: bool} de este frame
 var _joy_prev := {}                 # idem, frame anterior
+var _joy_map := DEFAULT_JOY.duplicate()
 var _menu_dir := Vector2i.ZERO
 var _menu_repeat := 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_setup_keyboard_actions()
 	_setup_pause_action()
 	_strip_joypad_from_ui_actions()
+	apply_bindings()
 
 
 func _physics_process(delta: float) -> void:
@@ -96,7 +124,9 @@ func _physics_process(delta: float) -> void:
 	for slot in _devices.size():
 		_sample(slot)
 	_check_joins()
-	_update_menu_input(delta)
+	_emit_joy_presses()
+	if menu_input_enabled:
+		_update_menu_input(delta)
 	_joy_prev = _joy_now.duplicate(true)
 
 
@@ -118,31 +148,132 @@ func device_label(slot: int) -> String:
 	var dev := _devices[slot]
 	match dev:
 		"kb1":
-			return "Teclado izq."
+			return I18n.t("Teclado izq.")
 		"kb2":
-			return "Teclado der."
+			return I18n.t("Teclado der.")
 	var joy := int(dev.trim_prefix("joy:"))
 	var joy_name := Input.get_joy_name(joy)
 	if joy_name.is_empty():
-		return "Joystick %d" % (joy + 1)
-	return "Joystick %d (%s)" % [joy + 1, joy_name]
+		return I18n.t("Joystick %d") % (joy + 1)
+	return I18n.t("Joystick %d (%s)") % [joy + 1, joy_name]
 
 
-# --- Internos ------------------------------------------------------------------
+## Texto "cómo sumarse", con las teclas/botones actuales.
+func join_hint() -> String:
+	return I18n.t("Para sumarte: %s (teclado izq.) · %s (teclado der.) · %s (joystick)") % [
+		key_label("kb1", "grab"), key_label("kb2", "grab"), joy_label("grab")]
 
-func _setup_keyboard_actions() -> void:
-	for kb: String in KEYBOARD_LAYOUTS:
-		var layout: Dictionary = KEYBOARD_LAYOUTS[kb]
-		for action_name: String in layout:
-			var full := "%s_%s" % [kb, action_name]
-			if InputMap.has_action(full):
+
+## Vibración en el joystick de un slot (no hace nada con teclado).
+## weak/strong: 0..1, se escalan por la intensidad elegida en Opciones.
+func rumble(slot: int, weak: float, strong: float, duration: float) -> void:
+	if slot < 0 or slot >= _devices.size() or Settings.vibration <= 0.0:
+		return
+	var dev := _devices[slot]
+	if not dev.begins_with("joy:"):
+		return
+	var k: float = Settings.vibration
+	Input.start_joy_vibration(int(dev.trim_prefix("joy:")),
+			clampf(weak * k, 0.0, 1.0), clampf(strong * k, 0.0, 1.0), duration)
+
+
+func rumble_all(weak: float, strong: float, duration: float) -> void:
+	for slot in _devices.size():
+		rumble(slot, weak, strong, duration)
+
+
+# --- Asignación de controles -----------------------------------------------------
+
+func key_binding(scheme: String, action: String) -> Array:
+	var key := "%s_%s" % [scheme, action]
+	if Settings.key_bindings.has(key):
+		return Settings.key_bindings[key]
+	return DEFAULT_KEYS[scheme][action]
+
+
+func joy_binding(action: String) -> int:
+	return _joy_map.get(action, DEFAULT_JOY[action])
+
+
+## Asigna una tecla. Si ya la usaba otra acción (de cualquiera de los dos teclados),
+## esa otra acción se queda con la tecla vieja (intercambio).
+func set_key_binding(scheme: String, action: String, keycode: int, location: int) -> void:
+	var new_binding := [keycode, location]
+	var old_binding := key_binding(scheme, action)
+	for other_scheme in KEYBOARD_SCHEMES:
+		for other_action: String in DEFAULT_KEYS[other_scheme]:
+			if other_scheme == scheme and other_action == action:
 				continue
-			InputMap.add_action(full, 0.2)
-			var spec: Array = layout[action_name]
+			if _same_key(key_binding(other_scheme, other_action), new_binding):
+				Settings.key_bindings["%s_%s" % [other_scheme, other_action]] = old_binding
+	Settings.key_bindings["%s_%s" % [scheme, action]] = new_binding
+	apply_bindings()
+
+
+## Asigna un botón de joystick (para todos los mandos). Intercambia si hay conflicto.
+func set_joy_binding(action: String, button: int) -> void:
+	var old_button := joy_binding(action)
+	for other: String in BUTTON_ACTIONS:
+		if other != action and joy_binding(other) == button:
+			Settings.joy_bindings[other] = old_button
+	Settings.joy_bindings[action] = button
+	apply_bindings()
+
+
+func apply_bindings() -> void:
+	for scheme in KEYBOARD_SCHEMES:
+		for action: String in DEFAULT_KEYS[scheme]:
+			var full := "%s_%s" % [scheme, action]
+			if not InputMap.has_action(full):
+				InputMap.add_action(full, 0.2)
+			InputMap.action_erase_events(full)
+			var spec := key_binding(scheme, action)
 			var ev := InputEventKey.new()
 			ev.physical_keycode = spec[0]
 			ev.location = spec[1]
 			InputMap.action_add_event(full, ev)
+	_joy_map = DEFAULT_JOY.duplicate()
+	for action: String in Settings.joy_bindings:
+		if _joy_map.has(action):
+			_joy_map[action] = int(Settings.joy_bindings[action])
+
+
+## Nombre legible de la tecla asignada (según la distribución real del teclado).
+func key_label(scheme: String, action: String) -> String:
+	var spec := key_binding(scheme, action)
+	return describe_key(int(spec[0]), int(spec[1]))
+
+
+func describe_key(physical_keycode: int, location: int) -> String:
+	var keycode := DisplayServer.keyboard_get_keycode_from_physical(physical_keycode as Key)
+	var label := I18n.t(OS.get_keycode_string(keycode))
+	match location:
+		KEY_LOCATION_LEFT:
+			return I18n.t("%s izq.") % label
+		KEY_LOCATION_RIGHT:
+			return I18n.t("%s der.") % label
+	return label
+
+
+## Nombre del botón de joystick asignado: "A / Cruz".
+func joy_label(action: String) -> String:
+	return joy_button_label(joy_binding(action))
+
+
+func joy_button_label(button: int) -> String:
+	var names: Array = JOY_BUTTON_NAMES.get(button, ["%d" % button, "%d" % button])
+	return "%s / %s" % [names[0], I18n.t(names[1])]
+
+
+func joy_button_name(button: int, playstation: bool) -> String:
+	var names: Array = JOY_BUTTON_NAMES.get(button, ["%d" % button, "%d" % button])
+	return I18n.t(names[1]) if playstation else str(names[0])
+
+
+# --- Internos ------------------------------------------------------------------
+
+func _same_key(a: Array, b: Array) -> bool:
+	return int(a[0]) == int(b[0]) and int(a[1]) == int(b[1])
 
 
 ## "pause": Esc o P en el teclado. El Start/Options de los joysticks se inyecta
@@ -240,9 +371,20 @@ func _poll_joypads() -> void:
 	_joy_now.clear()
 	for joy in Input.get_connected_joypads():
 		var state := {}
-		for button: int in _JOY_POLLED:
+		for button: int in ASSIGNABLE_JOY_BUTTONS:
 			state[button] = Input.is_joy_button_pressed(joy, button)
+		for button: int in _JOY_DPAD:
+			state[button] = Input.is_joy_button_pressed(joy, button)
+		state[JOY_BUTTON_START] = Input.is_joy_button_pressed(joy, JOY_BUTTON_START)
 		_joy_now[joy] = state
+
+
+func _emit_joy_presses() -> void:
+	for joy: int in _joy_now:
+		var state: Dictionary = _joy_now[joy]
+		for button: int in state:
+			if _joy_just(joy, button):
+				joy_button_just_pressed.emit(joy, button)
 
 
 func _joy_down(joy: int, button: int) -> bool:
@@ -279,21 +421,21 @@ func _sample(slot: int) -> void:
 		float(_joy_down(joy, JOY_BUTTON_DPAD_RIGHT)) - float(_joy_down(joy, JOY_BUTTON_DPAD_LEFT)),
 		float(_joy_down(joy, JOY_BUTTON_DPAD_DOWN)) - float(_joy_down(joy, JOY_BUTTON_DPAD_UP)))
 	inp.move = (stick + dpad).limit_length(1.0)
-	inp.grab_pressed = _joy_just(joy, JOY_GRAB)
-	inp.action_pressed = _joy_just(joy, JOY_ACTION)
-	inp.action_held = _joy_down(joy, JOY_ACTION)
-	inp.dash_pressed = _joy_just(joy, JOY_DASH)
+	inp.grab_pressed = _joy_just(joy, joy_binding("grab"))
+	inp.action_pressed = _joy_just(joy, joy_binding("action"))
+	inp.action_held = _joy_down(joy, joy_binding("action"))
+	inp.dash_pressed = _joy_just(joy, joy_binding("dash"))
 
 
 func _check_joins() -> void:
 	if not accepting_joins:
 		return
-	for kb: String in KEYBOARD_LAYOUTS:
+	for kb in KEYBOARD_SCHEMES:
 		if not _devices.has(kb) and Input.is_action_just_pressed(kb + "_grab"):
 			_join(kb)
 	for joy: int in _joy_now:
 		var id := "joy:%d" % joy
-		if not _devices.has(id) and _joy_just(joy, JOY_GRAB):
+		if not _devices.has(id) and _joy_just(joy, joy_binding("grab")):
 			_join(id)
 
 
@@ -303,3 +445,4 @@ func _join(device: String) -> void:
 	_devices.append(device)
 	_inputs.append(SlotInput.new())
 	player_joined.emit(_devices.size() - 1)
+	rumble(_devices.size() - 1, 0.4, 0.2, 0.15)

@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Resultados: Reintentar · Siguiente nivel · Controles · Opciones · Elegir nivel · Salir
 ##
 ## Corre con PROCESS_MODE_ALWAYS para seguir funcionando con el árbol pausado.
+## Si no entra en la ventana (ej. resultados a 720p), la zona central scrollea.
 
 enum Mode { HIDDEN, PAUSED, RESULTS }
 
@@ -30,26 +31,13 @@ func _ready() -> void:
 	layer = 10
 	visible = false
 
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.theme = UiTheme.make()
-	add_child(root)
+	var screen := UiTheme.build_screen(self, "", false)
+	_content = screen["root"]
+	var column: VBoxContainer = screen["content"]
+	column.add_theme_constant_override("separation", 12)
 
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
-	_content = root
-
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
-	center.add_child(column)
-
-	_title = UiTheme.make_label("Pausa", 48)
+	_title = UiTheme.make_label("", 44)
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # se arma traducido
 	column.add_child(_title)
 
 	_continue_button = _add_button(column, "Continuar", resume)
@@ -61,6 +49,11 @@ func _ready() -> void:
 	options_button.pressed.connect(_open_sub_screen.bind(OptionsScreen, options_button))
 	_menu_button = _add_button(column, "Elegir nivel", Game.go_to_menu)
 	_quit_button = _add_button(column, "Salir del juego", Game.quit_game)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh_title()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -81,7 +74,7 @@ func open_pause() -> void:
 	if level != null and level.state == Level.State.FINISHED:
 		return
 	mode = Mode.PAUSED
-	_title.text = "Pausa"
+	_refresh_title()
 	_set_shown(_continue_button, true)
 	_restart_button.text = "Reiniciar"
 	_set_shown(_next_button, false)
@@ -97,9 +90,9 @@ func resume() -> void:
 	get_tree().paused = false
 
 
-func show_results(text: String) -> void:
+func show_results() -> void:
 	mode = Mode.RESULTS
-	_title.text = text
+	_refresh_title()
 	_set_shown(_continue_button, false)
 	_restart_button.text = "Reintentar"
 	_set_shown(_next_button, Game.has_next_level())
@@ -113,6 +106,14 @@ func show_results(text: String) -> void:
 		_next_button.grab_focus()
 	else:
 		_restart_button.grab_focus()
+
+
+func _refresh_title() -> void:
+	match mode:
+		Mode.PAUSED:
+			_title.text = I18n.t("Pausa")
+		Mode.RESULTS:
+			_title.text = level.results_text() if level != null else ""
 
 
 func _add_button(parent: Control, text: String, action: Callable) -> Button:

@@ -27,4 +27,4 @@ func _build_extra() -> void:
 	band.position = Vector3(0, SIZE.y * 0.82, SIZE.z / 2.0)
 	band.material_override = Item.make_mat(Ingredients.color_of(ingredient_id))
 	add_child(band)
-	_add_front_label(Ingredients.display_name(ingredient_id))
+	_add_front_label(Ingredients.raw_name(ingredient_id))  # Label3D se traduce solo

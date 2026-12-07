@@ -3,7 +3,6 @@ extends CanvasLayer
 ## HUD: pedidos arriba a la izquierda, tiempo y puntos arriba a la derecha,
 ## mensajes grandes al centro (unirse, cuenta regresiva, resultados).
 
-const JOIN_HINT := "Para sumarte: Espacio (teclado izq.)  ·  Ctrl der. (teclado der.)  ·  A / Cruz (joystick)"
 
 var level: Level
 
@@ -51,8 +50,15 @@ func _ready() -> void:
 	_hint_label.offset_bottom = -16
 	root.add_child(_hint_label)
 
+	for label in [_time_label, _score_label, _center_label, _hint_label]:
+		(label as Label).auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # se arman traducidos
 	level.order_manager.orders_changed.connect(_rebuild_orders)
 	_rebuild_orders()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_rebuild_orders()
 
 
 func _process(_delta: float) -> void:
@@ -62,19 +68,21 @@ func _process(_delta: float) -> void:
 		_order_bars[i].value = float(order["time_left"]) / float(order["time_limit"])
 
 	_time_label.text = _format_time(level.time_left)
-	_score_label.text = "Puntos: %d" % om.score
+	_score_label.text = I18n.t("Puntos: %d") % om.score
+	var join_hint: String = PlayerSlots.join_hint()
+	var pause_hint := I18n.t("Pausa: Esc · Menu / Options")
 
 	var can_join := PlayerSlots.player_count() < PlayerSlots.MAX_PLAYERS
 	match level.state:
 		Level.State.WAITING:
-			_center_label.text = "Bardo en la Cocina\n" + level.level_data.display_name
-			_hint_label.text = JOIN_HINT
+			_center_label.text = "Bardo en la Cocina\n" + I18n.t(level.level_data.display_name)
+			_hint_label.text = join_hint
 		Level.State.COUNTDOWN:
 			_center_label.text = str(ceili(level.countdown))
-			_hint_label.text = JOIN_HINT if can_join else ""
+			_hint_label.text = join_hint if can_join else ""
 		Level.State.PLAYING:
 			_center_label.text = ""
-			_hint_label.text = (JOIN_HINT + "   ·   " if can_join else "") + "Pausa: Esc · Menu / Options"
+			_hint_label.text = (join_hint + "   ·   " if can_join else "") + pause_hint
 		Level.State.FINISHED:
 			_center_label.text = ""  # los resultados los muestra el PauseMenu
 			_hint_label.text = ""

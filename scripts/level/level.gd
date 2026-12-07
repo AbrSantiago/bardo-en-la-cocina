@@ -112,19 +112,20 @@ func _finish() -> void:
 		"delivered": order_manager.delivered_count,
 		"failed": order_manager.failed_count,
 	}
-	_pause_menu.show_results(_results_text())
+	_pause_menu.show_results()
 
 
-func _results_text() -> String:
+## Texto de resultados en el idioma actual (el menú lo rearma si se cambia el idioma).
+func results_text() -> String:
 	var stars: int = result["stars"]
-	var text := "¡Terminó el turno!\n"
+	var text := I18n.t("¡Terminó el turno!") + "\n"
 	text += "%s   (%d/4)\n" % [UiTheme.stars_text(stars), stars]
-	text += "%d puntos" % int(result["score"])
+	text += I18n.t("%d puntos") % int(result["score"])
 	if result["new_best"]:
-		text += "  ·  ¡RÉCORD!"
+		text += "  ·  " + I18n.t("¡RÉCORD!")
 	else:
-		text += "  ·  Récord: %d" % int(result["best"])
-	text += "\nEntregados: %d   Perdidos: %d" % [int(result["delivered"]), int(result["failed"])]
+		text += "  ·  " + I18n.t("Récord: %d") % int(result["best"])
+	text += "\n" + I18n.t("Entregados: %d   Perdidos: %d") % [int(result["delivered"]), int(result["failed"])]
 	return text
 
 

@@ -41,7 +41,13 @@ const DATA := {
 }
 
 
+## Nombre en el idioma actual.
 static func display_name(id: String) -> String:
+	return I18n.t(raw_name(id))
+
+
+## Nombre en castellano (clave de traducción; para textos que se traducen solos).
+static func raw_name(id: String) -> String:
 	if DATA.has(id):
 		return DATA[id]["nombre"]
 	return id
@@ -102,20 +108,20 @@ static func describe_key(key: String) -> String:
 			if id != first:
 				all_same = false
 		if all_same:
-			return "Olla con %d× %s" % [ids.size(), display_name(first)]
+			return I18n.t("Olla con %d× %s") % [ids.size(), display_name(first)]
 		var names: PackedStringArray = []
 		for id in ids:
 			names.append(display_name(id))
-		return "Olla con " + ", ".join(names)
+		return I18n.t("Olla con %s") % ", ".join(names)
 
-	var text := display_name(parts[0])
+	var name := display_name(parts[0])
 	if parts.size() > 1:
 		match parts[1]:
 			"picado":
-				text += " picada" if _flag(parts[0], "fem") else " picado"
+				return I18n.t("%s picada" if _flag(parts[0], "fem") else "%s picado") % name
 			"cocido":
-				text += " a la plancha"
-	return text
+				return I18n.t("%s a la plancha") % name
+	return name
 
 
 static func _flag(id: String, flag: String) -> bool:

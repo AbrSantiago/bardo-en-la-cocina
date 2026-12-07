@@ -91,6 +91,7 @@ func _update_movement(move: Vector3, inp: SlotInput, delta: float) -> void:
 			velocity.z = dir.z * DASH_SPEED
 			_dash_timer = DASH_TIME
 			_dash_cooldown = DASH_COOLDOWN
+			PlayerSlots.rumble(slot, 0.35, 0.0, 0.08)
 
 	if is_on_floor():
 		velocity.y = 0.0
@@ -178,6 +179,7 @@ func _throw() -> void:
 	held_item.detach_to_world(items_root, _hand.global_position,
 			forward * THROW_SPEED + Vector3.UP * THROW_UP)
 	held_item = null
+	PlayerSlots.rumble(slot, 0.25, 0.0, 0.06)
 
 
 # --- Caídas ----------------------------------------------------------------------
@@ -189,6 +191,7 @@ func _fall() -> void:
 	visible = false
 	velocity = Vector3.ZERO
 	_respawn_timer = RESPAWN_TIME
+	PlayerSlots.rumble(slot, 0.3, 0.7, 0.35)
 
 
 func _respawn() -> void:

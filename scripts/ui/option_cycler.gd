@@ -2,7 +2,7 @@ class_name OptionCycler
 extends Button
 ## Fila de opción estilo consola: "Etiqueta:   <  valor  >".
 ## Izquierda/derecha (teclado o joystick) cambia el valor; aceptar o click avanza.
-## Pensada para navegar menús de opciones sin mouse.
+## Etiqueta y valores se escriben en castellano y se traducen al mostrarse.
 
 signal value_changed(index: int)
 
@@ -19,11 +19,17 @@ func setup(label: String, value_names: PackedStringArray, current_index: int) ->
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(680, 50)
+	custom_minimum_size = Vector2(UiTheme.CONTENT_WIDTH, 50)
 	focus_mode = Control.FOCUS_ALL
 	alignment = HORIZONTAL_ALIGNMENT_LEFT
+	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # el texto se arma traducido
 	pressed.connect(_step.bind(1))
 	_refresh()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -50,4 +56,4 @@ func _step(delta: int) -> void:
 
 func _refresh() -> void:
 	var value := values[index] if index < values.size() else ""
-	text = "%s:     <  %s  >" % [label_text, value]
+	text = "%s:     <  %s  >" % [I18n.t(label_text), I18n.t(value)]

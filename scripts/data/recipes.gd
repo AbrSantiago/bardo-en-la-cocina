@@ -42,9 +42,10 @@ const DATA := {
 }
 
 
+## Nombre en el idioma actual.
 static func display_name(recipe_id: String) -> String:
 	if DATA.has(recipe_id):
-		return DATA[recipe_id]["nombre"]
+		return I18n.t(DATA[recipe_id]["nombre"])
 	return recipe_id
 
 
