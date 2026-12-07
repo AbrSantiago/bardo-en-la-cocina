@@ -32,12 +32,15 @@ var spawn_point := Vector3.ZERO
 var items_root: Node3D          ## Dónde quedan los items sueltos.
 var held_item: Item = null
 var frozen := false             ## true al terminar la partida.
+var is_chopping := false        ## Para la animación (lo actualiza la física cada frame).
+var is_spraying := false
 
 var _hand: Node3D
 var _reach: Area3D
 var _cursor: MeshInstance3D
 var _target: Node3D = null
 var _dash_timer := 0.0
+var _animator: ChefAnimator
 var _dash_cooldown := 0.0
 var _respawn_timer := 0.0
 
@@ -66,6 +69,8 @@ func _physics_process(delta: float) -> void:
 	_update_movement(move, inp, delta)
 	_update_target()
 
+	is_chopping = false
+	is_spraying = false
 	if not frozen:
 		if inp.grab_pressed:
 			_interact()
@@ -73,8 +78,9 @@ func _physics_process(delta: float) -> void:
 			_throw()
 		elif inp.action_held and held_item is Extinguisher:
 			(held_item as Extinguisher).spray(self, delta)
+			is_spraying = true
 		elif inp.action_held and held_item == null and _target is ChoppingBoard:
-			(_target as ChoppingBoard).chop(CHOP_RATE * delta)
+			is_chopping = (_target as ChoppingBoard).chop(CHOP_RATE * delta)
 
 	if global_position.y < FALL_LIMIT:
 		_fall()
@@ -95,6 +101,8 @@ func _update_movement(move: Vector3, inp: SlotInput, delta: float) -> void:
 			velocity.x = dir.x * DASH_SPEED
 			velocity.z = dir.z * DASH_SPEED
 			_dash_timer = DASH_TIME
+			if _animator != null:
+				_animator.pulse("dash")
 			_dash_cooldown = DASH_COOLDOWN
 			PlayerSlots.rumble(slot, 0.35, 0.0, 0.08)
 
@@ -175,11 +183,17 @@ func _interact() -> void:
 func _hold(item: Item) -> void:
 	held_item = item
 	item.attach_to(_hand, Vector3.ZERO)
+	_animator.pulse("grab")
 
 
 func _drop() -> void:
 	held_item.detach_to_world(items_root, _hand.global_position)
 	held_item = null
+	_animator.pulse("grab")
+
+
+func is_dashing() -> bool:
+	return _dash_timer > 0.0
 
 
 func _throw() -> void:
@@ -188,6 +202,7 @@ func _throw() -> void:
 			forward * THROW_SPEED + Vector3.UP * THROW_UP)
 	held_item = null
 	PlayerSlots.rumble(slot, 0.25, 0.0, 0.06)
+	_animator.pulse("throw")
 
 
 # --- Caídas ----------------------------------------------------------------------
@@ -221,7 +236,12 @@ func _build_body() -> void:
 	add_child(collision)
 
 	# Aspecto elegido en el lobby (la colisión es la misma para todos).
-	add_child(ChefModel.create(style, color))
+	var model := ChefModel.create(style, color)
+	add_child(model)
+	_animator = ChefAnimator.new()
+	_animator.model = model
+	_animator.chef = self
+	add_child(_animator)
 
 
 func _build_hand_and_reach() -> void:

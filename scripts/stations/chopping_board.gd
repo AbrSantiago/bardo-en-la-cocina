@@ -14,12 +14,16 @@ func accepts(item: Item) -> bool:
 	return item is Ingredient
 
 
-func chop(amount: float) -> void:
+## Pica lo que haya arriba. Devuelve true si efectivamente picó algo (para animar).
+func chop(amount: float) -> bool:
 	validate()
-	if on_fire:
-		return
-	if placed_item is Ingredient:
-		(placed_item as Ingredient).add_chop(amount)
+	if on_fire or not (placed_item is Ingredient):
+		return false
+	var ingredient := placed_item as Ingredient
+	if ingredient.state != Ingredient.State.RAW or not Ingredients.is_choppable(ingredient.ingredient_id):
+		return false
+	ingredient.add_chop(amount)
+	return true
 
 
 func _process(_delta: float) -> void:

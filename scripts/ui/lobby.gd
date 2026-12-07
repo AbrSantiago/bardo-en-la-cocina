@@ -98,6 +98,8 @@ func _handle_player(slot: int, delta: float) -> void:
 		_ready_flags[slot] = not _ready_flags[slot]
 		PlayerSlots.rumble(slot, 0.3, 0.0, 0.08)
 		_refresh_card(slot)
+		if _ready_flags[slot]:
+			(_cards[slot]["animator"] as ChefAnimator).pulse("hop")
 	if inp.dash_pressed and _ready_flags[slot]:
 		_ready_flags[slot] = false
 		_refresh_card(slot)
@@ -127,6 +129,7 @@ func _handle_player(slot: int, delta: float) -> void:
 	else:
 		PlayerSlots.cycle_style(slot, dir.y)
 	_refresh_card(slot)
+	(_cards[slot]["animator"] as ChefAnimator).pulse("grab")
 
 
 func _update_status(count: int, all_ready: bool) -> void:
@@ -177,6 +180,9 @@ func _make_card(parent: Control, index: int) -> Dictionary:
 	viewport.add_child(env)
 	var model := ChefModel.create(0, Color.WHITE)
 	viewport.add_child(model)
+	var animator := ChefAnimator.new()   # sin Chef: solo reposo y gestos
+	animator.model = model
+	viewport.add_child(animator)
 	var camera := Camera3D.new()
 	camera.fov = 35.0
 	viewport.add_child(camera)
@@ -198,6 +204,7 @@ func _make_card(parent: Control, index: int) -> Dictionary:
 
 	return {
 		"index": index, "panel": panel, "title": title, "view": view_container, "model": model,
+		"animator": animator,
 		"device": device, "style": style_label, "color": color_label, "status": status,
 	}
 

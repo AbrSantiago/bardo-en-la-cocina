@@ -46,7 +46,7 @@ La regla general es **gameplay primero, arte después**: con greybox se ve rápi
 - [x] Tacho, matafuego y campanita low-poly propios
 - [ ] Esquinas de mesadas, decoración (heladera, campana extractora, estantes) y paredes laterales
 - [ ] Personajes propios (Tripo o Hunyuan3D → limpieza en Blender)
-- [ ] Animación procedural: squash & stretch, rebote al caminar, tambaleo al cargar
+- [x] Cocineros estilizados con manos y pies sueltos (sin rig) y animación procedural: caminar, dash con squash & stretch, cargar, picar, matafuego, tirar, festejo
 - [ ] Shader toon + outline
 - [ ] Partículas: humo de cocción, chispas, polvo del dash
 - [ ] Sonido: picar, freír, hervir, fuego, matafuego, campana de entrega, música por nivel
