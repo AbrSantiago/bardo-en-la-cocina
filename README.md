@@ -148,6 +148,10 @@ Están pensadas para poder sumar online sin reescribir todo.
 - **Tacho, matafuego y campanita:** hechos en código (`scripts/visual/props.gd`) con el mismo estilo low-poly.
 - `ModelLib` (`scripts/visual/model_lib.gd`) carga los modelos. Si alguno falta o Godot todavía no lo importó, la estación o el ítem vuelve a su versión greybox, así que nunca se rompe el juego.
 - Las estaciones orientan el frente hacia el piso libre que tienen al lado.
+- **Decorado** (`KitchenDecor`): pared del fondo y paredes laterales, campanas sobre las hornallas de la fila de arriba, alacenas y estantes con frascos, heladera y bacha en las esquinas. Es solo visual: lo que se tira afuera sigue cayendo y reaparece.
+- **Estilo toon** (`Toon`): todos los materiales usan difuso toon y sin especular, así las sombras quedan en bloques. `ModelLib` lo aplica a cada modelo que carga.
+- **Contornos** (`OutlineOverlay` + `outline.gdshader`): un quad pegado a la cámara que detecta bordes con los buffers de profundidad y normales (post-proceso, sin duplicar mallas). Se puede apagar en Opciones.
+- **Luz:** sol cálido con sombras, luz de relleno fría desde atrás, ambiente alto, glow suave para el fuego y SSAO opcional (Opciones → Oclusión ambiental).
 - **Cocineros:** estilo Overcooked, sin brazos y con manos y pies sueltos (`ChefModel`). Se animan por código, sin esqueleto (`ChefAnimator`): respiración, pasos con rebote y bamboleo, squash & stretch en el dash, manos que cargan, pican, usan el matafuego y tiran, y festejo al terminar el turno. El mismo animador se usa en la vista previa del lobby.
 
 ## Assets y Git LFS

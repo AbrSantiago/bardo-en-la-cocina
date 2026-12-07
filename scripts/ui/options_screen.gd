@@ -85,6 +85,16 @@ func _ready() -> void:
 		Settings.shadows = i == 1
 		_commit())
 
+	var outlines_row := _add_row(content, "Contornos", ["No", "Sí"], 1 if Settings.outlines else 0)
+	outlines_row.value_changed.connect(func(i: int) -> void:
+		Settings.outlines = i == 1
+		_commit())
+
+	var ssao_row := _add_row(content, "Oclusión ambiental (SSAO)", ["No", "Sí"], 1 if Settings.ssao else 0)
+	ssao_row.value_changed.connect(func(i: int) -> void:
+		Settings.ssao = i == 1
+		_commit())
+
 	var hint := UiTheme.make_label(
 			"Con VSync activada, el juego va a los Hz de tu monitor y el tope de FPS solo sirve si es más bajo.",
 			16)

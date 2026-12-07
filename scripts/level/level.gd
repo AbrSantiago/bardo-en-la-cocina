@@ -175,7 +175,7 @@ func _build_layout() -> Vector2i:
 				starting_item.home = station
 				station.place(starting_item)
 
-	_build_back_wall(rows, width, height)
+	KitchenDecor.build(self, rows, width, height, CELL)
 	return Vector2i(width, height)
 
 
@@ -193,22 +193,6 @@ func _is_walkable(rows: Array[String], x: int, z: int) -> bool:
 		return false
 	var cell := rows[z][x]
 	return cell == "." or cell == "S"
-
-
-## Pared del fondo detrás de la primera fila (solo decorado, sin colisión).
-func _build_back_wall(rows: Array[String], width: int, height: int) -> void:
-	if rows.is_empty():
-		return
-	var z := -0.5 - (height - 1) / 2.0 - 0.13
-	for x in rows[0].length():
-		if rows[0][x] == " ":
-			continue
-		var wall := ModelLib.instance("wall_half")
-		if wall == null:
-			return
-		# wall_half va de x=0 a x=2 (escala KayKit): con 0,5 queda de 0 a 1 m.
-		wall.position = Vector3((x - (width - 1) / 2.0) * CELL - 0.5, 0.0, z)
-		add_child(wall)
 
 
 func _make_station(cell: String) -> Station:
@@ -276,20 +260,48 @@ func _add_floor_tile(pos: Vector3, light: bool) -> void:
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.15, 0.17, 0.23)
+	env.background_color = Color(0.13, 0.14, 0.2)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.78, 0.80, 0.88)
-	env.ambient_light_energy = 0.6
+	env.ambient_light_color = Color(0.82, 0.84, 0.95)
+	env.ambient_light_energy = 0.75     # con toon, el ambiente "rellena" el lado en sombra
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	# Oclusión ambiental: sombritas en uniones de mesadas, debajo de ollas, etc.
+	env.ssao_enabled = Settings.ssao
+	env.ssao_radius = 0.6
+	env.ssao_intensity = 1.6
+	# Brillo suave para lo que emite luz (fuego).
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.glow_hdr_threshold = 1.1
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
+	world_env.add_to_group("world_environment")
 	add_child(world_env)
 
+	# Sol cálido desde arriba-adelante-derecha: sombras cortas que no tapan las mesadas.
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, 30, 0)
+	sun.rotation_degrees = Vector3(-62, 25, 0)
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_energy = 1.15
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 1.5
+	sun.shadow_blur = 1.5
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 40.0
 	sun.add_to_group("sun_lights")
 	Settings.apply_to_light(sun)
 	add_child(sun)
+
+	# Luz de relleno fría desde atrás (sin sombras) para separar siluetas.
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-35, 200, 0)
+	fill.light_color = Color(0.7, 0.8, 1.0)
+	fill.light_energy = 0.35
+	fill.shadow_enabled = false
+	add_child(fill)
 
 
 func _build_camera(grid_size: Vector2i) -> void:
@@ -300,3 +312,4 @@ func _build_camera(grid_size: Vector2i) -> void:
 	add_child(camera)
 	camera.look_at(Vector3(0, 0, 0.6), Vector3.UP)
 	camera.current = true
+	camera.add_child(OutlineOverlay.new())

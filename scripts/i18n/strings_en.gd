@@ -91,6 +91,8 @@ const MESSAGES := {
 	"Sí": "Yes",
 	"Escala de render 3D": "3D render scale",
 	"Sombras": "Shadows",
+	"Contornos": "Outlines",
+	"Oclusión ambiental (SSAO)": "Ambient occlusion (SSAO)",
 	"Con VSync activada, el juego va a los Hz de tu monitor y el tope de FPS solo sirve si es más bajo.":
 		"With VSync on, the game runs at your monitor's refresh rate and the FPS limit only matters if it's lower.",
 	"Volumen general": "Master volume",

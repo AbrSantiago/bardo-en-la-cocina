@@ -70,7 +70,7 @@ func detach_to_world(world: Node3D, global_pos: Vector3, velocity: Vector3 = Vec
 static func make_mat(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.roughness = 0.8
+	Toon.setup(mat)
 	return mat
 
 

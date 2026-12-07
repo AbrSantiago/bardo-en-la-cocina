@@ -44,10 +44,11 @@ La regla general es **gameplay primero, arte después**: con greybox se ve rápi
 ## Fase 4 — Arte y sonido
 - [x] Escenarios y comida con KayKit Restaurant Bits (estaciones, ingredientes por estado, ollas, sartenes, platos, piso, pared)
 - [x] Tacho, matafuego y campanita low-poly propios
-- [ ] Esquinas de mesadas, decoración (heladera, campana extractora, estantes) y paredes laterales
+- [x] Decoración: paredes laterales, campanas sobre las hornallas, alacenas, estantes, heladera y bacha
+- [ ] Esquinas de mesadas (piezas de esquina de KayKit según vecinos)
 - [ ] Personajes propios (Tripo o Hunyuan3D → limpieza en Blender)
 - [x] Cocineros estilizados con manos y pies sueltos (sin rig) y animación procedural: caminar, dash con squash & stretch, cargar, picar, matafuego, tirar, festejo
-- [ ] Shader toon + outline
+- [x] Shader toon + contornos (post-proceso por profundidad/normales) + iluminación (sol cálido, relleno frío, SSAO, glow)
 - [ ] Partículas: humo de cocción, chispas, polvo del dash
 - [ ] Sonido: picar, freír, hervir, fuego, matafuego, campana de entrega, música por nivel
 - [ ] UI con estilo propio (fuente, íconos de ingredientes en los pedidos)

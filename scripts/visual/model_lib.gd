@@ -23,6 +23,7 @@ static func instance(model_name: String, extra_scale: float = 1.0) -> Node3D:
 	if node == null:
 		return null
 	node.scale = Vector3.ONE * KAYKIT_SCALE * extra_scale
+	Toon.apply(node)
 	return node
 
 

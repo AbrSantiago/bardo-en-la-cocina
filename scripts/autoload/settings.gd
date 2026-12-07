@@ -42,6 +42,8 @@ var show_fps := false
 var msaa := 1               ## 0..3 (Viewport.MSAA_DISABLED .. MSAA_8X)
 var render_scale := 1.0
 var shadows := true
+var outlines := true        ## Contorno estilo dibujo animado (post-proceso).
+var ssao := true            ## Oclusión ambiental: sombritas en rincones y uniones.
 var master_volume := 1.0    ## 0..1
 var language := ""          ## "es" / "en"; vacío = según el sistema operativo.
 var vibration := 1.0        ## Intensidad de vibración 0..1 (0 = apagada).
@@ -91,6 +93,12 @@ func apply() -> void:
 	root.msaa_3d = msaa as Viewport.MSAA
 	root.scaling_3d_scale = render_scale
 	_apply_shadows()
+	for node in get_tree().get_nodes_in_group("outline_overlay"):
+		(node as Node3D).visible = outlines
+	for node in get_tree().get_nodes_in_group("world_environment"):
+		var env := (node as WorldEnvironment).environment
+		if env != null:
+			env.ssao_enabled = ssao
 	var master := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(master, linear_to_db(maxf(master_volume, 0.0001)))
 	AudioServer.set_bus_mute(master, master_volume <= 0.0)
@@ -111,6 +119,8 @@ func save() -> void:
 	cfg.set_value("video", "msaa", msaa)
 	cfg.set_value("video", "render_scale", render_scale)
 	cfg.set_value("video", "shadows", shadows)
+	cfg.set_value("video", "outlines", outlines)
+	cfg.set_value("video", "ssao", ssao)
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("general", "language", language)
 	cfg.set_value("accessibility", "vibration", vibration)
@@ -147,6 +157,8 @@ func _load() -> void:
 	msaa = clampi(int(cfg.get_value("video", "msaa", msaa)), 0, MSAA_NAMES.size() - 1)
 	render_scale = clampf(float(cfg.get_value("video", "render_scale", render_scale)), 0.25, 1.0)
 	shadows = bool(cfg.get_value("video", "shadows", shadows))
+	outlines = bool(cfg.get_value("video", "outlines", outlines))
+	ssao = bool(cfg.get_value("video", "ssao", ssao))
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", master_volume)), 0.0, 1.0)
 	var lang: String = cfg.get_value("general", "language", language)
 	if I18n.LANGUAGES.has(lang):
