@@ -20,6 +20,10 @@ const FALL_LIMIT := -8.0
 const RESPAWN_TIME := 2.5
 const HAND_POS := Vector3(0, 1.1, -0.5)
 const REACH_POS := Vector3(0, 0.6, -0.75)
+const REACH_RADIUS := 0.45
+## Alto de la zona de alcance: va del piso (platos y sartenes son muy bajos)
+## hasta arriba de las mesadas.
+const REACH_HEIGHT := 1.3
 
 var slot := 0
 var color := Color.WHITE
@@ -131,7 +135,10 @@ func _update_target() -> void:
 		if _target is Station:
 			_cursor.global_position = (_target as Station).get_top_global() + Vector3(0, 0.02, 0)
 		else:
-			_cursor.global_position = _target.global_position + Vector3(0, -0.1, 0)
+			# Anillo apoyado debajo del item (en el piso o donde esté).
+			var item := _target as Item
+			var pos := item.global_position
+			_cursor.global_position = Vector3(pos.x, maxf(pos.y - item.half_height, 0.0) + 0.02, pos.z)
 
 
 func _interact() -> void:
@@ -227,9 +234,10 @@ func _build_hand_and_reach() -> void:
 	_reach.collision_mask = 1 | 4   # estaciones e items
 	_reach.monitorable = false
 	var shape := CollisionShape3D.new()
-	var sphere := SphereShape3D.new()
-	sphere.radius = 0.45
-	shape.shape = sphere
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = REACH_RADIUS
+	cylinder.height = REACH_HEIGHT
+	shape.shape = cylinder
 	shape.position = REACH_POS
 	_reach.add_child(shape)
 	add_child(_reach)
