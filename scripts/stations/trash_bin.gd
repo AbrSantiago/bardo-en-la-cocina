@@ -25,4 +25,8 @@ func receive_item(item: Item) -> bool:
 
 
 func _build_extra() -> void:
-	_add_front_label("TACHO")
+	# El tacho reemplaza a la caja del greybox: va parado en el piso, a la altura de las mesadas.
+	model_root.visible = false
+	var bin := Props.trash_bin(SIZE.y)
+	bin.rotation.y = facing
+	add_child(bin)

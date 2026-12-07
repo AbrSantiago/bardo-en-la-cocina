@@ -25,5 +25,22 @@ func receive_item(item: Item) -> bool:
 	return true
 
 
+func _model_name() -> String:
+	return "kitchencounter_straight_B"
+
+
 func _build_extra() -> void:
-	_add_front_label("ENTREGA")
+	if not has_model:
+		_add_front_label("ENTREGA")
+	# Alfombra verde donde se apoya el plato + campanita + cartel flotante.
+	var mat := MeshInstance3D.new()
+	var mat_mesh := BoxMesh.new()
+	mat_mesh.size = Vector3(0.8, 0.02, 0.8)
+	mat.mesh = mat_mesh
+	mat.position.y = SIZE.y + 0.01
+	mat.material_override = Item.make_mat(Color(0.3, 0.62, 0.35))
+	add_child(mat)
+	var bell := Props.service_bell()
+	bell.position = Vector3(0.3, SIZE.y + 0.02, -0.3)
+	model_root.add_child(bell)
+	_add_sign("ENTREGA", Color(0.7, 1.0, 0.7))

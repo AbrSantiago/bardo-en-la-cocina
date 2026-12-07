@@ -21,22 +21,30 @@ const DATA := {
 	"tomate": {
 		"nombre": "Tomate", "color": Color(0.88, 0.18, 0.14),
 		"picable": true, "olla": true,
+		"modelo": "food_ingredient_tomato", "modelo_picado": "food_ingredient_tomato_slices",
 	},
 	"lechuga": {
 		"nombre": "Lechuga", "color": Color(0.38, 0.78, 0.28),
 		"picable": true, "fem": true,
+		"modelo": "food_ingredient_lettuce", "modelo_picado": "food_ingredient_lettuce_chopped",
 	},
 	"cebolla": {
 		"nombre": "Cebolla", "color": Color(0.86, 0.72, 0.88),
 		"picable": true, "olla": true, "fem": true,
+		"modelo": "food_ingredient_onion", "modelo_picado": "food_ingredient_onion_chopped",
 	},
 	"carne": {
 		"nombre": "Carne", "color": Color(0.82, 0.32, 0.36),
 		"color_cocido": Color(0.45, 0.26, 0.14),
 		"picable": true, "plancha": true, "fem": true,
+		"modelo": "food_ingredient_steak", "modelo_picado": "food_ingredient_steak_pieces",
+		"modelo_cocido": "food_ingredient_burger_cooked",
+		"modelo_crudo_sarten": "food_ingredient_burger_uncooked",
+		"modelo_quemado": "food_ingredient_burger_trash",
 	},
 	"pan": {
 		"nombre": "Pan", "color": Color(0.92, 0.72, 0.42),
+		"modelo": "food_ingredient_bun",
 	},
 }
 
@@ -128,3 +136,24 @@ static func _flag(id: String, flag: String) -> bool:
 	if not DATA.has(id):
 		return false
 	return DATA[id].get(flag, false)
+
+
+## Nombre del modelo 3D para un ingrediente en un estado
+## ("modelo", "modelo_picado", "modelo_cocido", ...). "" si no tiene.
+static func model_for(id: String, key: String = "modelo") -> String:
+	if not DATA.has(id):
+		return ""
+	return DATA[id].get(key, DATA[id].get("modelo", ""))
+
+
+## Modelo para una clave de contenido de plato ("tomate:picado", "carne:cocido"...).
+static func model_for_key(key: String) -> String:
+	var parts := key.split(":")
+	if parts.size() < 2:
+		return model_for(parts[0])
+	match parts[1]:
+		"picado":
+			return model_for(parts[0], "modelo_picado")
+		"cocido":
+			return model_for(parts[0], "modelo_cocido")
+	return model_for(parts[0])

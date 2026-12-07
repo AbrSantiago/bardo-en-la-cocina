@@ -3,8 +3,11 @@ extends CookingVessel
 ## Olla: hasta 3 ingredientes picados aptos para olla -> sopa.
 
 
+var _has_model := false
+
+
 func _init() -> void:
-	half_height = 0.17
+	half_height = 0.11
 
 
 func cook_time() -> float:
@@ -31,6 +34,12 @@ func _make_replacement() -> CookingVessel:
 
 
 func _build_vessel_mesh() -> void:
+	var model := ModelLib.instance("pot_A", 0.85)
+	if model != null:
+		model.position.y = -half_height
+		add_child(model)
+		_has_model = true
+		return
 	var body := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.28
@@ -56,8 +65,12 @@ func _content_color() -> Color:
 
 func _update_content_mesh() -> void:
 	var disc := CylinderMesh.new()
-	disc.top_radius = 0.25
-	disc.bottom_radius = 0.25
+	var radius := 0.17 if _has_model else 0.25
+	disc.top_radius = radius
+	disc.bottom_radius = radius
 	disc.height = 0.03
 	_content_mesh.mesh = disc
-	_content_mesh.position.y = -0.12 + contents.size() * 0.08
+	if _has_model:
+		_content_mesh.position.y = -half_height + 0.06 + contents.size() * 0.035
+	else:
+		_content_mesh.position.y = -0.12 + contents.size() * 0.08

@@ -42,7 +42,9 @@ La regla general es **gameplay primero, arte después**: con greybox se ve rápi
 - [ ] Modo versus (2 equipos)
 
 ## Fase 4 — Arte y sonido
-- [ ] Escenarios y comida con KayKit Restaurant Bits (+ Kenney / Quaternius)
+- [x] Escenarios y comida con KayKit Restaurant Bits (estaciones, ingredientes por estado, ollas, sartenes, platos, piso, pared)
+- [x] Tacho, matafuego y campanita low-poly propios
+- [ ] Esquinas de mesadas, decoración (heladera, campana extractora, estantes) y paredes laterales
 - [ ] Personajes propios (Tripo o Hunyuan3D → limpieza en Blender)
 - [ ] Animación procedural: squash & stretch, rebote al caminar, tambaleo al cargar
 - [ ] Shader toon + outline

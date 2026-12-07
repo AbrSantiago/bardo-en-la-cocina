@@ -57,16 +57,21 @@ func _has_soup() -> bool:
 
 
 func _build_visual() -> void:
-	var mesh := MeshInstance3D.new()
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.3
-	cylinder.bottom_radius = 0.24
-	cylinder.height = 0.08
-	mesh.mesh = cylinder
-	mesh.material_override = Item.make_mat(Color(0.96, 0.96, 0.93))
-	add_child(mesh)
+	var model := ModelLib.instance("plate", 1.15)
+	if model != null:
+		model.position.y = -half_height
+		add_child(model)
+	else:
+		var mesh := MeshInstance3D.new()
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.3
+		cylinder.bottom_radius = 0.24
+		cylinder.height = 0.08
+		mesh.mesh = cylinder
+		mesh.material_override = Item.make_mat(Color(0.96, 0.96, 0.93))
+		add_child(mesh)
 	_contents_root = Node3D.new()
-	_contents_root.position.y = 0.07
+	_contents_root.position.y = 0.03
 	add_child(_contents_root)
 	_refresh_contents()
 
@@ -87,20 +92,65 @@ func _refresh_contents() -> void:
 	if _contents_root == null:
 		return
 	for child in _contents_root.get_children():
+		_contents_root.remove_child(child)
 		child.queue_free()
+	if contents.is_empty():
+		return
+
+	# Hamburguesa armada: un solo modelo en vez de las partes sueltas.
+	if contents.has("carne:cocido") and contents.has("pan:crudo"):
+		var burger := ModelLib.instance_centered("food_burger", 0.7)
+		if burger != null:
+			_contents_root.add_child(burger)
+			if contents.has("lechuga:picado"):
+				var leaf := ModelLib.instance_centered("food_ingredient_lettuce_slice", 0.6)
+				if leaf != null:
+					leaf.position = Vector3(0.14, 0.0, 0.1)
+					_contents_root.add_child(leaf)
+			return
+
 	for i in contents.size():
 		var key := contents[i]
-		var piece := MeshInstance3D.new()
-		var slice := CylinderMesh.new()
 		if key.begins_with("sopa:"):
-			slice.top_radius = 0.24
-			slice.bottom_radius = 0.2
-			slice.height = 0.1
+			_contents_root.add_child(_soup_bowl(key))
+			continue
+		var piece := ModelLib.instance_centered(Ingredients.model_for_key(key), 0.6)
+		if piece == null:
+			piece = _disc(key, i)
 		else:
-			slice.top_radius = 0.17 - i * 0.03
-			slice.bottom_radius = 0.19 - i * 0.03
-			slice.height = 0.05
-		piece.mesh = slice
-		piece.position.y = i * 0.05
-		piece.material_override = Item.make_mat(Ingredients.color_of_key(key))
+			# Los ingredientes se reparten en el plato en vez de apilarse.
+			var angle := TAU * i / maxf(contents.size(), 1.0)
+			var radius := 0.0 if contents.size() == 1 else 0.1
+			piece.position = Vector3(sin(angle) * radius, 0.0, cos(angle) * radius)
 		_contents_root.add_child(piece)
+
+
+func _soup_bowl(key: String) -> Node3D:
+	var bowl := Node3D.new()
+	var model := ModelLib.instance_centered("stew_bowl", 0.75)
+	var soup := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.17 if model != null else 0.24
+	disc.bottom_radius = 0.15 if model != null else 0.2
+	disc.height = 0.03 if model != null else 0.1
+	soup.mesh = disc
+	soup.material_override = Item.make_mat(Ingredients.color_of_key(key))
+	if model != null:
+		bowl.add_child(model)
+		soup.position.y = 0.075
+	else:
+		soup.position.y = 0.05
+	bowl.add_child(soup)
+	return bowl
+
+
+func _disc(key: String, i: int) -> MeshInstance3D:
+	var piece := MeshInstance3D.new()
+	var slice := CylinderMesh.new()
+	slice.top_radius = 0.17 - i * 0.03
+	slice.bottom_radius = 0.19 - i * 0.03
+	slice.height = 0.05
+	piece.mesh = slice
+	piece.position.y = i * 0.05
+	piece.material_override = Item.make_mat(Ingredients.color_of_key(key))
+	return piece

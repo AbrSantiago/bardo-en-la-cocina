@@ -19,7 +19,19 @@ func take_item(by: Node) -> Item:
 	return Ingredient.create(ingredient_id)
 
 
+const CRATE_MODELS := {
+	"tomate": "crate_tomatoes", "lechuga": "crate_lettuce", "cebolla": "crate_onions",
+	"carne": "crate_steak", "pan": "crate_buns",
+}
+
+
+func _model_name() -> String:
+	return CRATE_MODELS.get(ingredient_id, "crate")
+
+
 func _build_extra() -> void:
+	if has_model:
+		return
 	var band := MeshInstance3D.new()
 	var band_mesh := BoxMesh.new()
 	band_mesh.size = Vector3(SIZE.x * 0.8, 0.14, 0.04)

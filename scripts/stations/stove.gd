@@ -21,7 +21,14 @@ func _station_tick(delta: float) -> void:
 			ignite()
 
 
+func _model_name() -> String:
+	return "stove_single"
+
+
 func _build_extra() -> void:
+	if has_model:
+		top_height = 0.6   # las hornallas de KayKit son más altas que las mesadas
+		return
 	var burner := MeshInstance3D.new()
 	var burner_mesh := CylinderMesh.new()
 	burner_mesh.top_radius = 0.32

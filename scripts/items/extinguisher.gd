@@ -13,7 +13,7 @@ var _spray_time := 0.0
 
 
 func _init() -> void:
-	half_height = 0.25
+	half_height = 0.27
 
 
 ## Lo llama el chef cada frame de física mientras mantiene "acción".
@@ -54,25 +54,12 @@ func _on_fell() -> void:
 
 
 func _build_visual() -> void:
-	var body := MeshInstance3D.new()
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.11
-	cylinder.bottom_radius = 0.12
-	cylinder.height = 0.45
-	body.mesh = cylinder
-	body.material_override = Item.make_mat(Color(0.85, 0.1, 0.1))
-	add_child(body)
-
-	var nozzle := MeshInstance3D.new()
-	var nozzle_mesh := BoxMesh.new()
-	nozzle_mesh.size = Vector3(0.06, 0.06, 0.22)
-	nozzle.mesh = nozzle_mesh
-	nozzle.position = Vector3(0, 0.2, -0.12)
-	nozzle.material_override = Item.make_mat(Color(0.1, 0.1, 0.1))
-	add_child(nozzle)
+	var model := Props.extinguisher()
+	model.position.y = -half_height   # el origen del item está en su centro
+	add_child(model)
 
 	_particles = CPUParticles3D.new()
-	_particles.position = Vector3(0, 0.2, -0.25)
+	_particles.position = Vector3(0, 0.44 - half_height, -0.25)
 	_particles.emitting = false
 	_particles.local_coords = false
 	_particles.amount = 48
@@ -103,5 +90,5 @@ func _build_visual() -> void:
 func _make_shape() -> Shape3D:
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.12
-	shape.height = 0.45
+	shape.height = 0.54
 	return shape

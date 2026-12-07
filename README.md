@@ -142,6 +142,13 @@ Están pensadas para poder sumar online sin reescribir todo.
 3. **El guardado pasa solo por `SaveService`.** Para sumar nube (EOS o Steam Cloud) se toca únicamente ese archivo.
 4. **El greybox se arma en código** (`_build_body()`, `_build_visual()`). Para meter modelos reales (KayKit, Tripo) se reemplazan esas funciones.
 
+## Gráficos
+
+- **Cocina, comida, ollas, platos, piso y paredes:** [KayKit Restaurant Bits](https://kaylousberg.itch.io/restaurant-bits) de Kay Lousberg (CC0), en `assets/kaykit/restaurant_bits/`. Todo se usa a escala 0,5 porque KayKit trabaja con celdas de 2 m y el juego con celdas de 1 m.
+- **Tacho, matafuego y campanita:** hechos en código (`scripts/visual/props.gd`) con el mismo estilo low-poly.
+- `ModelLib` (`scripts/visual/model_lib.gd`) carga los modelos. Si alguno falta o Godot todavía no lo importó, la estación o el ítem vuelve a su versión greybox, así que nunca se rompe el juego.
+- Las estaciones orientan el frente hacia el piso libre que tienen al lado.
+
 ## Assets y Git LFS
 
 Los binarios (modelos, texturas, audio, `.blend`) van por **Git LFS** según el `.gitattributes`. Antes del primer commit con assets, corré una vez en tu máquina:
@@ -149,6 +156,10 @@ Los binarios (modelos, texturas, audio, `.blend`) van por **Git LFS** según el 
 ```
 git lfs install
 ```
+
+## Créditos
+
+- KayKit Restaurant Bits — Kay Lousberg (www.kaylousberg.com), licencia CC0.
 
 ## Roadmap
 

@@ -42,5 +42,16 @@ func _station_tick(delta: float) -> void:
 		place(Plate.new())
 
 
+func _model_name() -> String:
+	return "kitchencounter_straight_A"
+
+
 func _build_extra() -> void:
-	_add_front_label("PLATOS")
+	if not has_model:
+		_add_front_label("PLATOS")
+		return
+	# Escurridor atrás; los platos que vuelven aparecen adelante.
+	var rack := ModelLib.instance("dishrack", 0.55)
+	if rack != null:
+		rack.position = Vector3(0, SIZE.y, -0.28)
+		model_root.add_child(rack)

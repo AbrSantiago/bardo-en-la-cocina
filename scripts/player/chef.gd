@@ -18,7 +18,7 @@ const CHOP_RATE := 0.8          ## Progreso por segundo: ~1,25 s por ingrediente
 const GRAVITY := 22.0
 const FALL_LIMIT := -8.0
 const RESPAWN_TIME := 2.5
-const HAND_POS := Vector3(0, 1.1, -0.5)
+const HAND_POS := Vector3(0, 0.8, -0.5)
 const REACH_POS := Vector3(0, 0.6, -0.75)
 const REACH_RADIUS := 0.45
 ## Alto de la zona de alcance: va del piso (platos y sartenes son muy bajos)

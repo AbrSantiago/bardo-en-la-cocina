@@ -6,17 +6,24 @@ extends StaticBody3D
 ## También maneja el fuego: una estación prendida fuego no se puede usar y,
 ## cada tanto, contagia a una vecina. Se apaga con el matafuego.
 ##
-## El greybox se arma en código. Cuando haya modelos (KayKit), se reemplaza
-## _build_body() por instanciar el modelo correspondiente.
+## Visual: si la estación tiene modelo (KayKit, ver _model_name()), se usa ese;
+## si no existe o no está importado, se arma el greybox de siempre.
+## El modelo se orienta con `facing` (lo calcula el nivel para que el frente
+## mire al piso libre). La colisión es siempre una caja de SIZE.
 ## Las subclases usan _station_tick() en vez de _physics_process().
 
-const SIZE := Vector3(0.98, 0.9, 0.98)
+const SIZE := Vector3(0.98, 0.5, 0.98)
 const FIRE_SPREAD_TIME := 5.0   ## Segundos que tarda un fuego en contagiar a una vecina.
 const NEIGHBOR_DISTANCE := 1.05 ## Solo vecinas en cruz (no diagonales).
 
 var placed_item: Item = null
 var body_color := Color(0.62, 0.58, 0.52)
 var on_fire := false
+var facing := 0.0            ## Giro en Y (radianes) del frente del modelo. Lo setea el nivel.
+var has_model := false       ## true si se pudo usar el modelo 3D (si no, greybox).
+var model_root: Node3D       ## Contiene el modelo (rotado según `facing`); para sumarle detalles.
+## Altura de la superficie donde se apoyan las cosas (puede variar según el modelo).
+var top_height := SIZE.y
 
 var _fire_hp := 0.0
 var _spread_timer := 0.0
@@ -85,7 +92,7 @@ func receive_item(item: Item) -> bool:
 
 func place(item: Item) -> void:
 	placed_item = item
-	item.attach_to(self, Vector3(0, SIZE.y + item.half_height, 0))
+	item.attach_to(self, Vector3(0, top_height + item.half_height, 0))
 
 
 ## Limpia la referencia si el item apoyado ya no existe.
@@ -95,7 +102,7 @@ func validate() -> void:
 
 
 func get_top_global() -> Vector3:
-	return global_position + Vector3(0, SIZE.y, 0)
+	return global_position + Vector3(0, top_height, 0)
 
 
 ## Para objetos que se cayeron del nivel: vuelven acá en cuanto haya lugar.
@@ -112,7 +119,7 @@ func ignite() -> void:
 	_fire_hp = 1.0
 	_spread_timer = FIRE_SPREAD_TIME
 	_fire_fx = FireFx.new()
-	_fire_fx.position.y = SIZE.y
+	_fire_fx.position.y = top_height
 	add_child(_fire_fx)
 	PlayerSlots.rumble_all(0.4, 0.8, 0.45)
 
@@ -168,6 +175,11 @@ func _build_extra() -> void:
 
 # --- Construcción del greybox ---------------------------------------------------
 
+## Nombre del modelo de ModelLib para esta estación ("" = greybox).
+func _model_name() -> String:
+	return ""
+
+
 func _build_body() -> void:
 	var collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -176,16 +188,43 @@ func _build_body() -> void:
 	collision.position.y = SIZE.y / 2.0
 	add_child(collision)
 
+	model_root = Node3D.new()
+	model_root.rotation.y = facing
+	add_child(model_root)
+	var model_name := _model_name()
+	if not model_name.is_empty():
+		var model := ModelLib.instance(model_name)
+		if model != null:
+			model_root.add_child(model)
+			has_model = true
+			return
+
 	var mesh := MeshInstance3D.new()
 	var box_mesh := BoxMesh.new()
 	box_mesh.size = SIZE
 	mesh.mesh = box_mesh
 	mesh.position.y = SIZE.y / 2.0
 	mesh.material_override = Item.make_mat(body_color)
-	add_child(mesh)
+	model_root.add_child(mesh)
 
 
-## Cartel en la cara que mira a la cámara (+Z).
+## Cartel flotante que siempre mira a la cámara (para las estaciones que no se
+## entienden solo con el modelo, como la entrega).
+func _add_sign(text: String, color: Color = Color.WHITE) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 64
+	label.pixel_size = 0.004
+	label.outline_size = 14
+	label.modulate = color
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = false
+	label.position = Vector3(0, top_height + 0.75, 0)
+	add_child(label)
+	return label
+
+
+## Cartel en la cara que mira a la cámara (+Z). Solo para el greybox.
 func _add_front_label(text: String, color: Color = Color.WHITE) -> Label3D:
 	var label := Label3D.new()
 	label.text = text

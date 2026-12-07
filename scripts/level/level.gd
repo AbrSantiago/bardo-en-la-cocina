@@ -168,13 +168,47 @@ func _build_layout() -> Vector2i:
 			if station == null:
 				continue
 			station.position = pos
+			station.facing = _facing_for(rows, x, z)
 			add_child(station)
 			var starting_item := _make_starting_item(cell)
 			if starting_item != null:
 				starting_item.home = station
 				station.place(starting_item)
 
+	_build_back_wall(rows, width, height)
 	return Vector2i(width, height)
+
+
+## Hacia dónde mira el frente de una estación: hacia la celda de piso vecina,
+## priorizando la que da a la cámara (+Z). Devuelve el giro en Y.
+func _facing_for(rows: Array[String], x: int, z: int) -> float:
+	for dir in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
+		if _is_walkable(rows, x + dir.x, z + dir.y):
+			return atan2(float(dir.x), float(dir.y))
+	return 0.0
+
+
+func _is_walkable(rows: Array[String], x: int, z: int) -> bool:
+	if z < 0 or z >= rows.size() or x < 0 or x >= rows[z].length():
+		return false
+	var cell := rows[z][x]
+	return cell == "." or cell == "S"
+
+
+## Pared del fondo detrás de la primera fila (solo decorado, sin colisión).
+func _build_back_wall(rows: Array[String], width: int, height: int) -> void:
+	if rows.is_empty():
+		return
+	var z := -0.5 - (height - 1) / 2.0 - 0.13
+	for x in rows[0].length():
+		if rows[0][x] == " ":
+			continue
+		var wall := ModelLib.instance("wall_half")
+		if wall == null:
+			return
+		# wall_half va de x=0 a x=2 (escala KayKit): con 0,5 queda de 0 a 1 m.
+		wall.position = Vector3((x - (width - 1) / 2.0) * CELL - 0.5, 0.0, z)
+		add_child(wall)
 
 
 func _make_station(cell: String) -> Station:
@@ -221,6 +255,15 @@ func _add_floor_tile(pos: Vector3, light: bool) -> void:
 	box.size = Vector3(CELL, 0.2, CELL)
 	collision.shape = box
 	tile.add_child(collision)
+	tile.position = pos + Vector3(0, -0.1, 0)
+	add_child(tile)
+
+	# Visual: baldosa de KayKit (0,25 m de alto con la escala) con la cara de arriba en y = 0.
+	var model := ModelLib.instance("floor_kitchen_small")
+	if model != null:
+		model.position = pos + Vector3(0, -0.25, 0)
+		add_child(model)
+		return
 	var mesh := MeshInstance3D.new()
 	var box_mesh := BoxMesh.new()
 	box_mesh.size = box.size
@@ -228,8 +271,6 @@ func _add_floor_tile(pos: Vector3, light: bool) -> void:
 	mesh.material_override = Item.make_mat(
 			Color(0.88, 0.86, 0.80) if light else Color(0.78, 0.76, 0.70))
 	tile.add_child(mesh)
-	tile.position = pos + Vector3(0, -0.1, 0)
-	add_child(tile)
 
 
 func _build_environment() -> void:

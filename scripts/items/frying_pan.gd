@@ -3,8 +3,15 @@ extends CookingVessel
 ## Sartén: 1 ingrediente picado apto para plancha (carne) -> "carne:cocido".
 
 
+const PATTY_SCALE := 0.75
+
+var _has_model := false
+var _patty: Node3D          ## Modelo de la carne según el estado (cruda / cocida / quemada).
+var _patty_model := ""
+
+
 func _init() -> void:
-	half_height = 0.05
+	half_height = 0.06
 
 
 func cook_time() -> float:
@@ -36,6 +43,12 @@ func _make_shape() -> Shape3D:
 
 
 func _build_vessel_mesh() -> void:
+	var model := ModelLib.instance("pan_A", 0.85)
+	if model != null:
+		model.position.y = -half_height
+		add_child(model)
+		_has_model = true
+		return
 	var body := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.3
@@ -59,9 +72,43 @@ func _content_color() -> Color:
 
 
 func _update_content_mesh() -> void:
+	if _has_model and _update_patty_model():
+		_content_mesh.visible = false
+		return
 	var patty := CylinderMesh.new()
 	patty.top_radius = 0.17
 	patty.bottom_radius = 0.18
 	patty.height = 0.06
 	_content_mesh.mesh = patty
 	_content_mesh.position.y = 0.06
+
+
+## Muestra el modelo de carne que corresponde al estado. false si no hay modelos.
+func _update_patty_model() -> bool:
+	var id := contents[0]
+	var key := "modelo_crudo_sarten"
+	if burnt:
+		key = "modelo_quemado"
+	elif progress >= 1.0:
+		key = "modelo_cocido"
+	var model_name := Ingredients.model_for(id, key)
+	if model_name == _patty_model and _patty != null:
+		return true
+	if _patty != null:
+		_patty.queue_free()
+		_patty = null
+	_patty = ModelLib.instance_centered(model_name, PATTY_SCALE)
+	_patty_model = model_name
+	if _patty == null:
+		return false
+	_patty.position.y = -half_height + 0.04
+	add_child(_patty)
+	return true
+
+
+func empty_contents() -> void:
+	super()
+	if _patty != null:
+		_patty.queue_free()
+		_patty = null
+		_patty_model = ""

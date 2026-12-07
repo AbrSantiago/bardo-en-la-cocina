@@ -10,7 +10,10 @@ var ingredient_id := "tomate"
 var state := State.RAW
 var chop_progress := 0.0   ## 0..1
 
-var _mesh: MeshInstance3D
+var _mesh: MeshInstance3D       ## Greybox (si no hay modelo).
+var _model_holder: Node3D       ## Modelo 3D del estado actual.
+
+const MODEL_SCALE := 0.85
 
 
 static func create(id: String) -> Ingredient:
@@ -49,12 +52,25 @@ func add_chop(amount: float) -> void:
 func _build_visual() -> void:
 	_mesh = MeshInstance3D.new()
 	add_child(_mesh)
+	_model_holder = Node3D.new()
+	_model_holder.position.y = -half_height   # los modelos tienen la base en y = 0
+	add_child(_model_holder)
 	_refresh_visual()
 
 
 func _refresh_visual() -> void:
 	if _mesh == null:
 		return
+	for child in _model_holder.get_children():
+		_model_holder.remove_child(child)
+		child.queue_free()
+	var key := "modelo_picado" if state == State.CHOPPED else "modelo"
+	var model := ModelLib.instance_centered(Ingredients.model_for(ingredient_id, key), MODEL_SCALE)
+	if model != null:
+		_model_holder.add_child(model)
+		_mesh.visible = false
+		return
+	_mesh.visible = true
 	var color := Ingredients.color_of(ingredient_id)
 	if state == State.RAW:
 		var sphere := SphereMesh.new()
