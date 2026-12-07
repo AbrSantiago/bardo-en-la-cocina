@@ -10,7 +10,7 @@ const CELL := 1.0
 const COUNTDOWN_TIME := 3.0
 const RESTART_LOCK := 1.5   ## Para no reiniciar sin querer machacando botones.
 
-const CRATE_IDS := {"T": "tomate", "L": "lechuga", "O": "cebolla"}
+const CRATE_IDS := {"T": "tomate", "L": "lechuga", "O": "cebolla", "M": "carne", "B": "pan"}
 
 @export var level_data: LevelData
 
@@ -147,28 +147,46 @@ func _build_layout() -> Vector2i:
 				continue
 			station.position = pos
 			add_child(station)
-			if cell == "P":
-				station.place(Plate.new())
+			var starting_item := _make_starting_item(cell)
+			if starting_item != null:
+				starting_item.home = station
+				station.place(starting_item)
 
 	return Vector2i(width, height)
 
 
 func _make_station(cell: String) -> Station:
 	match cell:
-		"C", "P":
+		"C", "P", "F":
 			return Counter.new()
 		"K":
 			return ChoppingBoard.new()
+		"H", "J":
+			return Stove.new()
 		"X":
 			return TrashBin.new()
 		"E":
 			return DeliveryWindow.new()
 		"R":
 			return PlateReturn.new()
-		"T", "L", "O":
-			var crate := Crate.new()
-			crate.ingredient_id = CRATE_IDS[cell]
-			return crate
+	if CRATE_IDS.has(cell):
+		var crate := Crate.new()
+		crate.ingredient_id = CRATE_IDS[cell]
+		return crate
+	return null
+
+
+## Lo que arranca apoyado en la estación (y vuelve ahí si se cae del nivel).
+func _make_starting_item(cell: String) -> Item:
+	match cell:
+		"P":
+			return Plate.new()
+		"H":
+			return Pot.new()
+		"J":
+			return FryingPan.new()
+		"F":
+			return Extinguisher.new()
 	return null
 
 

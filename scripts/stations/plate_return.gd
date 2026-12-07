@@ -31,13 +31,13 @@ func queue_plate() -> void:
 	_pending.append(RETURN_DELAY)
 
 
-func _physics_process(delta: float) -> void:
+func _station_tick(delta: float) -> void:
 	if not multiplayer.is_server() or _pending.is_empty():
 		return
 	for i in _pending.size():
 		_pending[i] -= delta
 	validate()
-	if _pending[0] <= 0.0 and placed_item == null:
+	if _pending[0] <= 0.0 and placed_item == null and not on_fire:
 		_pending.pop_front()
 		place(Plate.new())
 

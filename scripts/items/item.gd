@@ -14,6 +14,7 @@ const FALL_LIMIT := -8.0
 var holder: Node3D = null
 var half_height := 0.15       ## Distancia del centro a la base (para apoyarlo sobre superficies).
 var thrown := false
+var home: Station = null      ## Estación donde reaparece si se cae (ollas, sartenes, matafuego).
 
 var _fell := false
 
@@ -99,7 +100,7 @@ func _set_physics_enabled(on: bool) -> void:
 
 
 ## Si lo tiraron y pega contra una estación, intenta quedar apoyado ahí
-## (o meterse en el plato que haya), como en Overcooked.
+## (o meterse en el plato / la olla que haya), como en Overcooked.
 func _on_body_entered(body: Node) -> void:
 	if not thrown:
 		return
@@ -111,10 +112,11 @@ func _on_body_entered(body: Node) -> void:
 
 
 func _land_on(station: Station) -> void:
-	if holder != null or not is_instance_valid(station):
+	if holder != null or not is_instance_valid(station) or station.on_fire:
 		return
 	station.validate()
-	if station.placed_item == null and station.accepts(self):
-		station.place(self)
-	elif station.placed_item is Plate and self is Ingredient:
-		(station.placed_item as Plate).add_ingredient(self as Ingredient)
+	if station.placed_item == null:
+		if station.accepts(self):
+			station.place(self)
+	else:
+		Combine.apply(station.placed_item, self)

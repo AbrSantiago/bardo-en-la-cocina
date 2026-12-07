@@ -16,17 +16,30 @@ La primera vez que abrís el proyecto, Godot genera la carpeta `.godot/`. Está 
 | | Teclado izq. | Teclado der. | Joystick |
 |---|---|---|---|
 | Sumarse / agarrar / soltar | Espacio | Ctrl der. | A |
-| Acción: tirar · mantener = picar | Shift izq. | Shift der. | X |
+| Acción: tirar · mantener = picar / usar matafuego | Shift izq. | Shift der. | X |
 | Dash | Ctrl izq. | Enter | B |
 | Moverse | WASD | Flechas | Stick izq. / cruceta |
 
 Cada dispositivo se suma apretando **agarrar**. La cuenta regresiva arranca cuando entra el primero, y los demás se pueden sumar en cualquier momento.
 
-## Cómo se juega (nivel de prueba)
+## Cómo se juega
 
-Tomate, lechuga o cebolla del cajón → tabla de **PICAR** (mantené acción con las manos vacías) → al plato → **ENTREGA**.
-Los platos entregados vuelven por **PLATOS** a los pocos segundos. Lo que se cae del borde se pierde (los platos vuelven).
-Se pueden tirar ingredientes: si caen sobre una mesada o un plato, se quedan ahí.
+**Lo básico:** ingrediente del cajón → tabla de **PICAR** (mantené acción con las manos vacías) → al plato → **ENTREGA**.
+Los platos entregados vuelven por **PLATOS** a los pocos segundos.
+
+**Cocción:**
+- **Sopas:** 3 ingredientes picados (tomate o cebolla) en la **olla** sobre la hornalla. Cuando está lista, acercale un plato para servir.
+- **Hamburguesas:** carne picada en la **sartén** sobre la hornalla. Después se sirve en un plato con pan (y lechuga picada, si es la completa).
+- Barra verde: se está cocinando. Celeste llena: está lista. Roja titilando: se está pasando, y si llega al final se **quema** y la **hornalla se prende fuego**. Desde que queda lista hasta que se quema pasan 8 s.
+- El fuego se contagia a las estaciones vecinas cada 5 s. Lo que está prendido fuego no se puede usar.
+- **Matafuego:** agarralo y mantené acción apuntando al fuego.
+- Una olla o sartén quemada se vacía en el **TACHO**.
+
+**Caos:**
+- Se pueden tirar ingredientes. Si caen sobre una mesada, un plato o una olla, se quedan ahí.
+- Lo que se cae del borde se pierde. Los platos, las ollas, las sartenes y el matafuego vuelven a su lugar.
+
+**Niveles:** `1-1` (ensaladas) y `1-2` (sopas y hamburguesas). El que se juega lo define `scenes/main.tscn` hasta que haya selector de niveles.
 
 Hay 4 estrellas por nivel. La 4ª está pensada para que haya que rejugarlo.
 
@@ -39,10 +52,11 @@ scripts/
   autoload/           PlayerSlots (input por jugador), SaveService (guardado)
   data/               Catálogos: ingredientes, recetas, LevelData
   input/              SlotInput
-  items/              Item, Ingredient, Plate
+  fx/                 Fuego, barras de progreso 3D
+  items/              Item, Ingredient, Plate, olla, sartén, matafuego, Combine (reglas de combinación)
   level/              Level (arma el nivel y el ciclo de partida), OrderManager
   player/             Chef
-  stations/           Mesada, cajón, tabla, tacho, entrega, devolución de platos
+  stations/           Mesada, cajón, tabla, hornalla, tacho, entrega, devolución de platos
   ui/                 HUD
 assets/               (próximamente) modelos, texturas, audio → van por Git LFS
 ```
@@ -54,8 +68,10 @@ Los niveles se dibujan en texto, en el campo `layout` del `.tres`. Cada letra es
 ```
 .  piso              (espacio)  vacío: el que pisa ahí se cae
 S  punto de aparición   C  mesada          P  mesada con plato
-K  tabla de picar       X  tacho           E  entrega
-R  devolución de platos T/L/O  cajón de tomate / lechuga / cebolla
+F  mesada con matafuego K  tabla de picar  X  tacho
+H  hornalla con olla    J  hornalla con sartén
+E  entrega              R  devolución de platos
+Cajones: T tomate · L lechuga · O cebolla · M carne · B pan
 ```
 
 En el mismo `.tres` van la duración, las recetas posibles y los umbrales de las 4 estrellas.
@@ -81,7 +97,7 @@ git lfs install
 
 - [ ] Probar y ajustar el feel (velocidades, dash, tiro)
 - [ ] Modelos de KayKit Restaurant Bits en lugar del greybox
-- [ ] Cocción (ollas y sartenes) con riesgo de incendio + matafuego
+- [x] Cocción (ollas y sartenes) con riesgo de incendio + matafuego
 - [ ] Platos sucios y pileta
 - [ ] Mecánicas de nivel que se mueven
 - [ ] Selector de niveles con estrellas

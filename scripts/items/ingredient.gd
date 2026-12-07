@@ -1,6 +1,8 @@
 class_name Ingredient
 extends Item
 ## Ingrediente: arranca crudo y, si es picable, se pica en la tabla.
+## Lo que se cocina (olla/sartén) deja de ser un nodo Ingredient: pasa a ser
+## parte del contenido del recipiente.
 
 enum State { RAW, CHOPPED }
 
@@ -21,13 +23,18 @@ func _init() -> void:
 	half_height = 0.16
 
 
-## Clave que usan las recetas, ej. "tomate:picado".
+## Clave de contenido, ej. "tomate:picado" o "pan:crudo".
 func content_key() -> String:
 	return "%s:%s" % [ingredient_id, "picado" if state == State.CHOPPED else "crudo"]
 
 
+## ¿Se puede poner directo en un plato?
 func is_ready_for_plate() -> bool:
-	return state == State.CHOPPED or not Ingredients.is_choppable(ingredient_id)
+	if Ingredients.goes_on_pan(ingredient_id):
+		return false  # primero hay que cocinarlo
+	if Ingredients.is_choppable(ingredient_id):
+		return state == State.CHOPPED
+	return true
 
 
 func add_chop(amount: float) -> void:

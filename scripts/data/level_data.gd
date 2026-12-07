@@ -5,10 +5,11 @@ extends Resource
 ## Leyenda del layout (una letra = una celda de 1x1 m):
 ##   .  piso                       (espacio)  vacío: el que pisa ahí se cae
 ##   S  piso + punto de aparición  C  mesada
-##   P  mesada con un plato        K  tabla de picar
-##   T  cajón de tomates           L  cajón de lechugas
-##   O  cajón de cebollas          X  tacho de basura
+##   P  mesada con un plato        F  mesada con matafuego
+##   K  tabla de picar             X  tacho de basura
+##   H  hornalla con olla          J  hornalla con sartén
 ##   E  ventanilla de entrega      R  devolución de platos
+##   Cajones: T tomate · L lechuga · O cebolla · M carne · B pan
 
 @export var level_id := "1-1"
 @export var display_name := "Nivel sin nombre"

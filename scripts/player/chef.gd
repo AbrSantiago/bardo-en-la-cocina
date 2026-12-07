@@ -66,6 +66,8 @@ func _physics_process(delta: float) -> void:
 			_interact()
 		if inp.action_pressed and held_item is Ingredient:
 			_throw()
+		elif inp.action_held and held_item is Extinguisher:
+			(held_item as Extinguisher).spray(self, delta)
 		elif inp.action_held and held_item == null and _target is ChoppingBoard:
 			(_target as ChoppingBoard).chop(CHOP_RATE * delta)
 
@@ -133,6 +135,8 @@ func _update_target() -> void:
 func _interact() -> void:
 	if held_item != null and not is_instance_valid(held_item):
 		held_item = null
+	if _target is Station and (_target as Station).on_fire:
+		return  # no se puede usar nada que esté prendido fuego
 
 	if held_item == null:
 		if _target is Station:
@@ -146,13 +150,17 @@ func _interact() -> void:
 	if _target is Station:
 		if (_target as Station).receive_item(held_item):
 			held_item = null
-	elif _target is Plate and held_item is Ingredient:
-		if (_target as Plate).add_ingredient(held_item as Ingredient):
+		return
+
+	# Item suelto en el piso: intentar combinarlo; si no se puede, soltar.
+	var result := Combine.Result.NONE
+	if _target is Item:
+		result = Combine.apply(_target as Item, held_item)
+	match result:
+		Combine.Result.HELD_CONSUMED:
 			held_item = null
-	elif _target is Ingredient and held_item is Plate:
-		(held_item as Plate).add_ingredient(_target as Ingredient)
-	else:
-		_drop()
+		Combine.Result.NONE:
+			_drop()
 
 
 func _hold(item: Item) -> void:

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="1_leveldata"]
+
+[resource]
+script = ExtResource("1_leveldata")
+level_id = "1-2"
+display_name = "Sopas y hamburguesas"
+layout = "CCTOCHHJJCCKK
+C...........C
+F..S.....S..E
+P....CCC....E
+P..S.....S..R
+C...........C
+CXCMCLCB..CCC"
+duration_sec = 240.0
+recipe_ids = PackedStringArray("sopa_tomate", "sopa_cebolla", "hamburguesa", "hamburguesa_completa")
+star_thresholds = PackedInt32Array(80, 180, 280, 380)
+order_interval_sec = 18.0
+order_time_limit_sec = 80.0
+max_orders = 4

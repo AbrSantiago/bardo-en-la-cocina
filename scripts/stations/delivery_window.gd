@@ -14,7 +14,7 @@ func accepts(_item: Item) -> bool:
 
 
 func receive_item(item: Item) -> bool:
-	if not (item is Plate):
+	if on_fire or not (item is Plate):
 		return false
 	var plate := item as Plate
 	var order_manager := get_tree().get_first_node_in_group("order_manager") as OrderManager

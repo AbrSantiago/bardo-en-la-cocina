@@ -1,6 +1,6 @@
 class_name TrashBin
 extends Station
-## Tacho: tira ingredientes; si le acercás un plato, lo vacía.
+## Tacho: tira ingredientes; si le acercás un plato, una olla o una sartén, la vacía.
 
 
 func _init() -> void:
@@ -12,11 +12,15 @@ func accepts(_item: Item) -> bool:
 
 
 func receive_item(item: Item) -> bool:
+	if on_fire:
+		return false
 	if item is Ingredient:
 		item.queue_free()
 		return true
 	if item is Plate:
 		(item as Plate).clear_contents()
+	elif item is CookingVessel:
+		(item as CookingVessel).empty_contents()
 	return false
 
 

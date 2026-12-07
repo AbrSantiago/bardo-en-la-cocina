@@ -12,6 +12,8 @@ func _init() -> void:
 
 func take_item(by: Node) -> Item:
 	validate()
+	if on_fire:
+		return null
 	if placed_item != null:
 		return super(by)
 	return Ingredient.create(ingredient_id)

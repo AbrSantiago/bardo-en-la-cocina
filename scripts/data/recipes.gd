@@ -1,7 +1,7 @@
 class_name Recipes
 extends RefCounted
-## Catálogo de recetas. Cada ingrediente se describe como "id:estado"
-## (ver Ingredient.content_key()). El orden no importa.
+## Catálogo de recetas. Cada ingrediente es una clave de contenido
+## (ver Ingredients). El orden no importa.
 
 const DATA := {
 	"ensalada_tomate": {
@@ -18,6 +18,26 @@ const DATA := {
 		"nombre": "Ensalada completa",
 		"ingredientes": ["cebolla:picado", "lechuga:picado", "tomate:picado"],
 		"puntos": 45,
+	},
+	"sopa_tomate": {
+		"nombre": "Sopa de tomate",
+		"ingredientes": ["sopa:tomate+tomate+tomate"],
+		"puntos": 40,
+	},
+	"sopa_cebolla": {
+		"nombre": "Sopa de cebolla",
+		"ingredientes": ["sopa:cebolla+cebolla+cebolla"],
+		"puntos": 40,
+	},
+	"hamburguesa": {
+		"nombre": "Hamburguesa",
+		"ingredientes": ["carne:cocido", "pan:crudo"],
+		"puntos": 40,
+	},
+	"hamburguesa_completa": {
+		"nombre": "Hamburguesa completa",
+		"ingredientes": ["carne:cocido", "lechuga:picado", "pan:crudo"],
+		"puntos": 55,
 	},
 }
 
