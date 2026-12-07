@@ -1,0 +1,128 @@
+class_name PauseMenu
+extends CanvasLayer
+## Menú de pausa (Esc / P / Start) y pantalla de resultados al terminar el nivel.
+##
+## Pausa:      Continuar · Reiniciar · Elegir nivel · Salir del juego
+## Resultados: Reintentar · Siguiente nivel · Elegir nivel · Salir del juego
+##
+## Corre con PROCESS_MODE_ALWAYS para seguir funcionando con el árbol pausado.
+
+enum Mode { HIDDEN, PAUSED, RESULTS }
+
+const RESULTS_INPUT_LOCK := 1.2  ## Para no apretar un botón sin querer al terminar.
+
+var level: Level
+var mode := Mode.HIDDEN
+
+var _title: Label
+var _continue_button: Button
+var _restart_button: Button
+var _next_button: Button
+var _menu_button: Button
+var _quit_button: Button
+var _buttons: Array[Button] = []
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 10
+	visible = false
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = UiTheme.make()
+	add_child(root)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	center.add_child(column)
+
+	_title = UiTheme.make_label("Pausa", 48)
+	column.add_child(_title)
+
+	_continue_button = _add_button(column, "Continuar", resume)
+	_restart_button = _add_button(column, "Reiniciar", Game.restart_level)
+	_next_button = _add_button(column, "Siguiente nivel", Game.play_next_level)
+	_menu_button = _add_button(column, "Elegir nivel", Game.go_to_menu)
+	_quit_button = _add_button(column, "Salir del juego", Game.quit_game)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if mode == Mode.RESULTS:
+		return
+	if event.is_action_pressed("pause"):
+		if mode == Mode.PAUSED:
+			resume()
+		else:
+			open_pause()
+		get_viewport().set_input_as_handled()
+	elif mode == Mode.PAUSED and event.is_action_pressed("ui_cancel"):
+		resume()
+		get_viewport().set_input_as_handled()
+
+
+func open_pause() -> void:
+	if level != null and level.state == Level.State.FINISHED:
+		return
+	mode = Mode.PAUSED
+	_title.text = "Pausa"
+	_set_shown(_continue_button, true)
+	_restart_button.text = "Reiniciar"
+	_set_shown(_next_button, false)
+	get_tree().paused = true
+	visible = true
+	_continue_button.grab_focus()
+
+
+func resume() -> void:
+	mode = Mode.HIDDEN
+	visible = false
+	get_tree().paused = false
+
+
+func show_results(text: String) -> void:
+	mode = Mode.RESULTS
+	_title.text = text
+	_set_shown(_continue_button, false)
+	_restart_button.text = "Reintentar"
+	_set_shown(_next_button, Game.has_next_level())
+	visible = true
+	_set_buttons_enabled(false)
+	await get_tree().create_timer(RESULTS_INPUT_LOCK, true).timeout
+	if not is_inside_tree():
+		return
+	_set_buttons_enabled(true)
+	if _next_button.is_visible_in_tree():
+		_next_button.grab_focus()
+	else:
+		_restart_button.grab_focus()
+
+
+func _add_button(parent: Control, text: String, action: Callable) -> Button:
+	var holder := CenterContainer.new()
+	var button := UiTheme.make_button(text)
+	button.pressed.connect(action)
+	holder.add_child(button)
+	parent.add_child(holder)
+	_buttons.append(button)
+	return button
+
+
+func _set_buttons_enabled(enabled: bool) -> void:
+	for button in _buttons:
+		button.disabled = not enabled
+		button.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
+
+
+## Los botones van dentro de un CenterContainer: se oculta el contenedor entero.
+func _set_shown(button: Button, shown: bool) -> void:
+	(button.get_parent() as Control).visible = shown

@@ -74,24 +74,10 @@ func _process(_delta: float) -> void:
 			_hint_label.text = JOIN_HINT if can_join else ""
 		Level.State.PLAYING:
 			_center_label.text = ""
-			_hint_label.text = JOIN_HINT if can_join else ""
+			_hint_label.text = (JOIN_HINT + "   ·   " if can_join else "") + "Pausa: Esc / Start"
 		Level.State.FINISHED:
-			_center_label.text = _results_text()
-			_hint_label.text = "Agarrar para jugar de nuevo"
-
-
-func _results_text() -> String:
-	var r := level.result
-	var stars: int = r.get("stars", 0)
-	var text := "¡Terminó el turno!\n"
-	text += "%s   (%d/4)\n" % ["★".repeat(stars) + "☆".repeat(4 - stars), stars]
-	text += "%d puntos" % int(r.get("score", 0))
-	if r.get("new_best", false):
-		text += "  ·  ¡RÉCORD!"
-	else:
-		text += "  ·  Récord: %d" % int(r.get("best", 0))
-	text += "\nEntregados: %d   Perdidos: %d" % [int(r.get("delivered", 0)), int(r.get("failed", 0))]
-	return text
+			_center_label.text = ""  # los resultados los muestra el PauseMenu
+			_hint_label.text = ""
 
 
 func _rebuild_orders() -> void:

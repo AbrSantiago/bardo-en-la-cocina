@@ -3,12 +3,14 @@ extends Node3D
 ## Arma un nivel a partir de un LevelData (layout en texto), spawnea a los chefs
 ## de cada slot y maneja el ciclo de la partida:
 ##   ESPERANDO -> CUENTA REGRESIVA -> JUGANDO -> TERMINADO (estrellas + récord)
+##
+## Si la escena no trae un LevelData asignado, usa el nivel elegido en el menú
+## (Game.current_level()).
 
 enum State { WAITING, COUNTDOWN, PLAYING, FINISHED }
 
 const CELL := 1.0
 const COUNTDOWN_TIME := 3.0
-const RESTART_LOCK := 1.5   ## Para no reiniciar sin querer machacando botones.
 
 const CRATE_IDS := {"T": "tomate", "L": "lechuga", "O": "cebolla", "M": "carne", "B": "pan"}
 
@@ -23,11 +25,12 @@ var result := {}   ## Se llena al terminar: score, stars, best, new_best, delive
 var _spawn_points: Array[Vector3] = []
 var _chefs := {}   # slot -> Chef
 var _items_root: Node3D
-var _finished_time := 0.0
+var _pause_menu: PauseMenu
 
 
 func _ready() -> void:
-	assert(level_data != null, "Level necesita un LevelData")
+	if level_data == null:
+		level_data = Game.current_level()
 	_items_root = Node3D.new()
 	_items_root.name = "Items"
 	add_child(_items_root)
@@ -44,6 +47,10 @@ func _ready() -> void:
 	var hud := Hud.new()
 	hud.level = self
 	add_child(hud)
+
+	_pause_menu = PauseMenu.new()
+	_pause_menu.level = self
+	add_child(_pause_menu)
 
 	time_left = level_data.duration_sec
 	for slot in PlayerSlots.player_count():
@@ -62,14 +69,6 @@ func _physics_process(delta: float) -> void:
 			time_left = maxf(time_left - delta, 0.0)
 			if time_left <= 0.0:
 				_finish()
-		State.FINISHED:
-			_finished_time += delta
-			if _finished_time < RESTART_LOCK:
-				return
-			for slot in PlayerSlots.player_count():
-				if PlayerSlots.get_input(slot).grab_pressed:
-					get_tree().reload_current_scene()
-					return
 
 
 func player_count() -> int:
@@ -113,6 +112,20 @@ func _finish() -> void:
 		"delivered": order_manager.delivered_count,
 		"failed": order_manager.failed_count,
 	}
+	_pause_menu.show_results(_results_text())
+
+
+func _results_text() -> String:
+	var stars: int = result["stars"]
+	var text := "¡Terminó el turno!\n"
+	text += "%s   (%d/4)\n" % [UiTheme.stars_text(stars), stars]
+	text += "%d puntos" % int(result["score"])
+	if result["new_best"]:
+		text += "  ·  ¡RÉCORD!"
+	else:
+		text += "  ·  Récord: %d" % int(result["best"])
+	text += "\nEntregados: %d   Perdidos: %d" % [int(result["delivered"]), int(result["failed"])]
+	return text
 
 
 # --- Construcción ----------------------------------------------------------------

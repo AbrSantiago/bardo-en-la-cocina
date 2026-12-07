@@ -52,6 +52,7 @@ func attach_to(new_parent: Node3D, local_pos: Vector3) -> void:
 		new_parent.add_child(self)  # _ready() desactiva la física porque holder != null
 	position = local_pos
 	rotation = Vector3.ZERO
+	reset_physics_interpolation()  # es un "teletransporte": no interpolar desde la posición vieja
 
 
 ## Lo suelta en el mundo, opcionalmente con velocidad (tirarlo).
@@ -60,6 +61,7 @@ func detach_to_world(world: Node3D, global_pos: Vector3, velocity: Vector3 = Vec
 	reparent(world, false)
 	global_position = global_pos
 	rotation = Vector3.ZERO
+	reset_physics_interpolation()
 	_set_physics_enabled(true)
 	linear_velocity = velocity
 	thrown = velocity.length() > 0.5

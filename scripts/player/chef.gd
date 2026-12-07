@@ -12,7 +12,7 @@ const TURN_SPEED := 16.0
 const DASH_SPEED := 13.0
 const DASH_TIME := 0.16
 const DASH_COOLDOWN := 0.55
-const THROW_SPEED := 8.5
+const THROW_SPEED := 9.5
 const THROW_UP := 2.0
 const CHOP_RATE := 0.8          ## Progreso por segundo: ~1,25 s por ingrediente.
 const GRAVITY := 22.0
@@ -194,6 +194,7 @@ func _fall() -> void:
 func _respawn() -> void:
 	global_position = spawn_point + Vector3(0, 0.3, 0)
 	velocity = Vector3.ZERO
+	reset_physics_interpolation()
 	visible = true
 
 

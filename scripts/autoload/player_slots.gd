@@ -64,6 +64,7 @@ var _joy_prev := {}                 # idem, frame anterior
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_keyboard_actions()
+	_setup_pause_action()
 
 
 func _physics_process(_delta: float) -> void:
@@ -113,6 +114,22 @@ func _setup_keyboard_actions() -> void:
 			ev.physical_keycode = spec[0]
 			ev.location = spec[1]
 			InputMap.action_add_event(full, ev)
+
+
+## "pause": Esc o P en el teclado, Start en cualquier joystick.
+## Los menús usan además las acciones ui_* que trae Godot (flechas, Enter, A, B...).
+func _setup_pause_action() -> void:
+	if InputMap.has_action("pause"):
+		return
+	InputMap.add_action("pause")
+	for keycode in [KEY_ESCAPE, KEY_P]:
+		var key := InputEventKey.new()
+		key.physical_keycode = keycode
+		InputMap.action_add_event("pause", key)
+	var start := InputEventJoypadButton.new()
+	start.device = -1  # cualquier joystick
+	start.button_index = JOY_BUTTON_START
+	InputMap.action_add_event("pause", start)
 
 
 func _poll_joypads() -> void:
