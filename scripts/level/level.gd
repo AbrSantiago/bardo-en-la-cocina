@@ -237,7 +237,8 @@ func _build_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 30, 0)
-	sun.shadow_enabled = true
+	sun.add_to_group("sun_lights")
+	Settings.apply_to_light(sun)
 	add_child(sun)
 
 

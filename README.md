@@ -13,13 +13,16 @@ La primera vez que abrís el proyecto, Godot genera la carpeta `.godot/`. Está 
 
 ## Controles
 
-| | Teclado izq. | Teclado der. | Joystick |
-|---|---|---|---|
-| Sumarse / agarrar / soltar | Espacio | Ctrl der. | A |
-| Acción: tirar · mantener = picar / usar matafuego | Shift izq. | Shift der. | X |
-| Dash | Ctrl izq. | Enter | B |
-| Pausa | Esc / P | Esc / P | Start |
-| Moverse | WASD | Flechas | Stick izq. / cruceta |
+| | Teclado izq. | Teclado der. | Xbox | PlayStation |
+|---|---|---|---|---|
+| Moverse | WASD | Flechas | Stick izq. / cruceta | Stick izq. / cruceta |
+| Sumarse / agarrar / soltar | Espacio | Ctrl der. | A | Cruz |
+| Acción: tirar · mantener = picar / usar matafuego | Shift izq. | Shift der. | X | Cuadrado |
+| Dash | Ctrl izq. | Enter | B | Círculo |
+| Pausa | Esc / P | Esc / P | Menu | Options |
+| Menús: elegir / volver | Enter / Esc | Enter / Esc | A / B | Cruz / Círculo |
+
+Los botones de joystick se leen por **posición**, así que cualquier mando funciona igual (Xbox, PlayStation, genéricos). Los menús también se manejan con cualquier joystick, con el teclado o con el mouse. La tabla también está dentro del juego, en **Controles**.
 
 Cada dispositivo se suma apretando **agarrar**. La cuenta regresiva arranca cuando entra el primero, y los demás se pueden sumar en cualquier momento.
 
@@ -42,7 +45,23 @@ Los platos entregados vuelven por **PLATOS** a los pocos segundos.
 
 **Niveles:** `1-1` (ensaladas) y `1-2` (sopas y hamburguesas). Para sumar uno, se crea su `.tres` en `data/levels/` y se agrega a `LEVEL_PATHS` en `scripts/autoload/game.gd`.
 
-**Pausa:** Esc, P o Start. Desde ahí podés reiniciar, volver a elegir nivel o salir del juego.
+**Pausa:** Esc, P o Menu/Options. Desde ahí podés reiniciar, ver los controles, cambiar opciones, volver a elegir nivel o salir del juego.
+
+## Opciones
+
+Desde el menú principal o la pausa. Se guardan en `user://settings.cfg` y se aplican al instante:
+
+- **Modo de ventana:** ventana, sin bordes o pantalla completa (exclusiva)
+- **Resolución:** solo en modo ventana
+- **VSync:** activada, desactivada, adaptativa o mailbox
+- **Tope de FPS:** sin límite, 30–360
+- **Mostrar FPS**
+- **Antialiasing (MSAA):** desactivado, 2x, 4x u 8x
+- **Escala de render 3D:** 50–100 %, para ganar rendimiento
+- **Sombras**
+- **Volumen general**
+
+> Al probar desde el editor, si el juego corre embebido en la ventana del editor, los modos de ventana y la resolución no se ven. Para probarlos, desactivá *Embed Game* en la pestaña Game o usá un build exportado.
 
 Hay 4 estrellas por nivel. La 4ª está pensada para que haya que rejugarlo.
 
@@ -53,7 +72,7 @@ data/levels/          Niveles (.tres de LevelData)
 scenes/main.tscn      Menú principal (selector de niveles)
 scenes/level.tscn     Escena de nivel (carga el nivel elegido)
 scripts/
-  autoload/           PlayerSlots (input por jugador), SaveService (guardado), Game (niveles y escenas)
+  autoload/           PlayerSlots (input por jugador), SaveService (guardado), Game (niveles y escenas), Settings (opciones)
   data/               Catálogos: ingredientes, recetas, LevelData
   input/              SlotInput
   fx/                 Fuego, barras de progreso 3D
@@ -61,7 +80,7 @@ scripts/
   level/              Level (arma el nivel y el ciclo de partida), OrderManager
   player/             Chef
   stations/           Mesada, cajón, tabla, hornalla, tacho, entrega, devolución de platos
-  ui/                 HUD, menú principal, menú de pausa/resultados
+  ui/                 HUD, menú principal, pausa/resultados, controles, opciones
 assets/               (próximamente) modelos, texturas, audio → van por Git LFS
 ```
 

@@ -18,6 +18,7 @@ run/max_fps=0
 
 [autoload]
 
+Settings="*res://scripts/autoload/settings.gd"
 SaveService="*res://scripts/autoload/save_service.gd"
 Game="*res://scripts/autoload/game.gd"
 PlayerSlots="*res://scripts/autoload/player_slots.gd"

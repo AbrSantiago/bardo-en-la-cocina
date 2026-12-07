@@ -74,7 +74,7 @@ func _process(_delta: float) -> void:
 			_hint_label.text = JOIN_HINT if can_join else ""
 		Level.State.PLAYING:
 			_center_label.text = ""
-			_hint_label.text = (JOIN_HINT + "   ·   " if can_join else "") + "Pausa: Esc / Start"
+			_hint_label.text = (JOIN_HINT + "   ·   " if can_join else "") + "Pausa: Esc · Menu / Options"
 		Level.State.FINISHED:
 			_center_label.text = ""  # los resultados los muestra el PauseMenu
 			_hint_label.text = ""

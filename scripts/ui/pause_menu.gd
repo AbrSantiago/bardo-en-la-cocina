@@ -2,8 +2,8 @@ class_name PauseMenu
 extends CanvasLayer
 ## Menú de pausa (Esc / P / Start) y pantalla de resultados al terminar el nivel.
 ##
-## Pausa:      Continuar · Reiniciar · Elegir nivel · Salir del juego
-## Resultados: Reintentar · Siguiente nivel · Elegir nivel · Salir del juego
+## Pausa:      Continuar · Reiniciar · Controles · Opciones · Elegir nivel · Salir del juego
+## Resultados: Reintentar · Siguiente nivel · Controles · Opciones · Elegir nivel · Salir
 ##
 ## Corre con PROCESS_MODE_ALWAYS para seguir funcionando con el árbol pausado.
 
@@ -21,6 +21,8 @@ var _next_button: Button
 var _menu_button: Button
 var _quit_button: Button
 var _buttons: Array[Button] = []
+var _content: Control          ## Se oculta mientras Controles/Opciones están abiertas.
+var _sub_screen_open := false
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
+	_content = root
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
@@ -52,12 +55,16 @@ func _ready() -> void:
 	_continue_button = _add_button(column, "Continuar", resume)
 	_restart_button = _add_button(column, "Reiniciar", Game.restart_level)
 	_next_button = _add_button(column, "Siguiente nivel", Game.play_next_level)
+	var controls_button := _add_button(column, "Controles", Callable())
+	controls_button.pressed.connect(_open_sub_screen.bind(ControlsScreen, controls_button))
+	var options_button := _add_button(column, "Opciones", Callable())
+	options_button.pressed.connect(_open_sub_screen.bind(OptionsScreen, options_button))
 	_menu_button = _add_button(column, "Elegir nivel", Game.go_to_menu)
 	_quit_button = _add_button(column, "Salir del juego", Game.quit_game)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if mode == Mode.RESULTS:
+	if mode == Mode.RESULTS or _sub_screen_open:
 		return
 	if event.is_action_pressed("pause"):
 		if mode == Mode.PAUSED:
@@ -86,6 +93,7 @@ func open_pause() -> void:
 func resume() -> void:
 	mode = Mode.HIDDEN
 	visible = false
+	get_viewport().gui_release_focus()
 	get_tree().paused = false
 
 
@@ -110,7 +118,8 @@ func show_results(text: String) -> void:
 func _add_button(parent: Control, text: String, action: Callable) -> Button:
 	var holder := CenterContainer.new()
 	var button := UiTheme.make_button(text)
-	button.pressed.connect(action)
+	if action.is_valid():
+		button.pressed.connect(action)
 	holder.add_child(button)
 	parent.add_child(holder)
 	_buttons.append(button)
@@ -126,3 +135,15 @@ func _set_buttons_enabled(enabled: bool) -> void:
 ## Los botones van dentro de un CenterContainer: se oculta el contenedor entero.
 func _set_shown(button: Button, shown: bool) -> void:
 	(button.get_parent() as Control).visible = shown
+
+
+## Abre Controles u Opciones arriba de este menú; al cerrar vuelve el foco al botón.
+func _open_sub_screen(screen_class: GDScript, opener: Button) -> void:
+	var screen: CanvasLayer = screen_class.new()
+	_sub_screen_open = true
+	_content.visible = false
+	screen.connect("closed", func() -> void:
+		_content.visible = true
+		_sub_screen_open = false
+		opener.grab_focus())
+	add_child(screen)
