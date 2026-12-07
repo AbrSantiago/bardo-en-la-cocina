@@ -166,6 +166,16 @@ git lfs install
 
 - KayKit Restaurant Bits — Kay Lousberg (www.kaylousberg.com), licencia CC0.
 
+## Cómo trabajamos (humanos y agentes de IA)
+
+Las reglas de trabajo están en [`AGENTS.md`](AGENTS.md): flujo de git (el agente commitea, el
+push es manual, rutas explícitas, cuidado con LFS), validación (`gdparse`,
+`check_translations.py`), convenciones de arquitectura y una tarea por sesión.
+
+- **Claude Code** lo lee a través de `CLAUDE.md`.
+- **Gemini CLI** lo lee por `.gemini/settings.json`.
+- **OpenCode, Codex, Cursor y la mayoría de los agentes** leen `AGENTS.md` directo.
+
 ## Roadmap
 
 El plan completo, por fases, está en [ROADMAP.md](ROADMAP.md).
