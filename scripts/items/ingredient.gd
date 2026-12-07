@@ -1,0 +1,66 @@
+class_name Ingredient
+extends Item
+## Ingrediente: arranca crudo y, si es picable, se pica en la tabla.
+
+enum State { RAW, CHOPPED }
+
+var ingredient_id := "tomate"
+var state := State.RAW
+var chop_progress := 0.0   ## 0..1
+
+var _mesh: MeshInstance3D
+
+
+static func create(id: String) -> Ingredient:
+	var ingredient := Ingredient.new()
+	ingredient.ingredient_id = id
+	return ingredient
+
+
+func _init() -> void:
+	half_height = 0.16
+
+
+## Clave que usan las recetas, ej. "tomate:picado".
+func content_key() -> String:
+	return "%s:%s" % [ingredient_id, "picado" if state == State.CHOPPED else "crudo"]
+
+
+func is_ready_for_plate() -> bool:
+	return state == State.CHOPPED or not Ingredients.is_choppable(ingredient_id)
+
+
+func add_chop(amount: float) -> void:
+	if state != State.RAW or not Ingredients.is_choppable(ingredient_id):
+		return
+	chop_progress = minf(chop_progress + amount, 1.0)
+	if chop_progress >= 1.0:
+		state = State.CHOPPED
+		_refresh_visual()
+
+
+func _build_visual() -> void:
+	_mesh = MeshInstance3D.new()
+	add_child(_mesh)
+	_refresh_visual()
+
+
+func _refresh_visual() -> void:
+	if _mesh == null:
+		return
+	var color := Ingredients.color_of(ingredient_id)
+	if state == State.RAW:
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.16
+		sphere.height = 0.32
+		_mesh.mesh = sphere
+		_mesh.position = Vector3.ZERO
+	else:
+		var slice := CylinderMesh.new()
+		slice.top_radius = 0.2
+		slice.bottom_radius = 0.22
+		slice.height = 0.07
+		_mesh.mesh = slice
+		_mesh.position = Vector3(0, -0.12, 0)
+		color = color.lightened(0.15)
+	_mesh.material_override = Item.make_mat(color)

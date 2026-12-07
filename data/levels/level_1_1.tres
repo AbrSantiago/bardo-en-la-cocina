@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_data.gd" id="1_leveldata"]
+
+[resource]
+script = ExtResource("1_leveldata")
+level_id = "1-1"
+display_name = "Ensaladas de prueba"
+layout = "CCTLOCCKKCC
+C.........C
+P..S...S..E
+P...CCC...E
+C..S...S..R
+CXCCC..CCCC"
+duration_sec = 180.0
+recipe_ids = PackedStringArray("ensalada_tomate", "ensalada_mixta", "ensalada_completa")
+star_thresholds = PackedInt32Array(60, 140, 220, 300)
+order_interval_sec = 14.0
+order_time_limit_sec = 60.0
+max_orders = 4

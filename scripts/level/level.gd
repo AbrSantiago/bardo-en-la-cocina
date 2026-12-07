@@ -1,0 +1,220 @@
+class_name Level
+extends Node3D
+## Arma un nivel a partir de un LevelData (layout en texto), spawnea a los chefs
+## de cada slot y maneja el ciclo de la partida:
+##   ESPERANDO -> CUENTA REGRESIVA -> JUGANDO -> TERMINADO (estrellas + récord)
+
+enum State { WAITING, COUNTDOWN, PLAYING, FINISHED }
+
+const CELL := 1.0
+const COUNTDOWN_TIME := 3.0
+const RESTART_LOCK := 1.5   ## Para no reiniciar sin querer machacando botones.
+
+const CRATE_IDS := {"T": "tomate", "L": "lechuga", "O": "cebolla"}
+
+@export var level_data: LevelData
+
+var state := State.WAITING
+var time_left := 0.0
+var countdown := 0.0
+var order_manager: OrderManager
+var result := {}   ## Se llena al terminar: score, stars, best, new_best, delivered, failed.
+
+var _spawn_points: Array[Vector3] = []
+var _chefs := {}   # slot -> Chef
+var _items_root: Node3D
+var _finished_time := 0.0
+
+
+func _ready() -> void:
+	assert(level_data != null, "Level necesita un LevelData")
+	_items_root = Node3D.new()
+	_items_root.name = "Items"
+	add_child(_items_root)
+
+	_build_environment()
+	var grid_size := _build_layout()
+	_build_camera(grid_size)
+
+	order_manager = OrderManager.new()
+	order_manager.name = "OrderManager"
+	order_manager.data = level_data
+	add_child(order_manager)
+
+	var hud := Hud.new()
+	hud.level = self
+	add_child(hud)
+
+	time_left = level_data.duration_sec
+	for slot in PlayerSlots.player_count():
+		_spawn_chef(slot)
+	PlayerSlots.player_joined.connect(_spawn_chef)
+
+
+func _physics_process(delta: float) -> void:
+	match state:
+		State.COUNTDOWN:
+			countdown -= delta
+			if countdown <= 0.0:
+				state = State.PLAYING
+				order_manager.start()
+		State.PLAYING:
+			time_left = maxf(time_left - delta, 0.0)
+			if time_left <= 0.0:
+				_finish()
+		State.FINISHED:
+			_finished_time += delta
+			if _finished_time < RESTART_LOCK:
+				return
+			for slot in PlayerSlots.player_count():
+				if PlayerSlots.get_input(slot).grab_pressed:
+					get_tree().reload_current_scene()
+					return
+
+
+func player_count() -> int:
+	return _chefs.size()
+
+
+# --- Partida ---------------------------------------------------------------------
+
+func _spawn_chef(slot: int) -> void:
+	if _chefs.has(slot):
+		return
+	var chef := Chef.new()
+	chef.name = "Chef%d" % (slot + 1)
+	chef.slot = slot
+	chef.color = PlayerSlots.color_for(slot)
+	chef.items_root = _items_root
+	if not _spawn_points.is_empty():
+		chef.spawn_point = _spawn_points[slot % _spawn_points.size()]
+	chef.position = chef.spawn_point
+	add_child(chef)
+	_chefs[slot] = chef
+	if state == State.WAITING:
+		state = State.COUNTDOWN
+		countdown = COUNTDOWN_TIME
+
+
+func _finish() -> void:
+	state = State.FINISHED
+	order_manager.stop()
+	for chef: Chef in _chefs.values():
+		chef.frozen = true
+	var score := order_manager.score
+	var stars := level_data.stars_for(score)
+	var previous_best := SaveService.best_score(level_data.level_id)
+	var new_best: bool = SaveService.record_result(level_data.level_id, score, stars)
+	result = {
+		"score": score,
+		"stars": stars,
+		"best": maxi(previous_best, score),
+		"new_best": new_best,
+		"delivered": order_manager.delivered_count,
+		"failed": order_manager.failed_count,
+	}
+
+
+# --- Construcción ----------------------------------------------------------------
+
+## Arma piso y estaciones desde el layout. Devuelve el tamaño de la grilla.
+func _build_layout() -> Vector2i:
+	var rows: Array[String] = []
+	for raw_row in level_data.layout.split("\n"):
+		var row := raw_row.replace("\r", "")
+		if row.strip_edges().is_empty():
+			continue
+		rows.append(row)
+
+	var height := rows.size()
+	var width := 0
+	for row in rows:
+		width = maxi(width, row.length())
+
+	for z in height:
+		var row := rows[z]
+		for x in row.length():
+			var cell := row[x]
+			if cell == " ":
+				continue
+			var pos := Vector3((x - (width - 1) / 2.0) * CELL, 0.0, (z - (height - 1) / 2.0) * CELL)
+			_add_floor_tile(pos, (x + z) % 2 == 0)
+			if cell == "S":
+				_spawn_points.append(pos)
+				continue
+			var station := _make_station(cell)
+			if station == null:
+				continue
+			station.position = pos
+			add_child(station)
+			if cell == "P":
+				station.place(Plate.new())
+
+	return Vector2i(width, height)
+
+
+func _make_station(cell: String) -> Station:
+	match cell:
+		"C", "P":
+			return Counter.new()
+		"K":
+			return ChoppingBoard.new()
+		"X":
+			return TrashBin.new()
+		"E":
+			return DeliveryWindow.new()
+		"R":
+			return PlateReturn.new()
+		"T", "L", "O":
+			var crate := Crate.new()
+			crate.ingredient_id = CRATE_IDS[cell]
+			return crate
+	return null
+
+
+func _add_floor_tile(pos: Vector3, light: bool) -> void:
+	var tile := StaticBody3D.new()
+	tile.collision_layer = 1
+	tile.collision_mask = 0
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(CELL, 0.2, CELL)
+	collision.shape = box
+	tile.add_child(collision)
+	var mesh := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = box.size
+	mesh.mesh = box_mesh
+	mesh.material_override = Item.make_mat(
+			Color(0.88, 0.86, 0.80) if light else Color(0.78, 0.76, 0.70))
+	tile.add_child(mesh)
+	tile.position = pos + Vector3(0, -0.1, 0)
+	add_child(tile)
+
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.15, 0.17, 0.23)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.78, 0.80, 0.88)
+	env.ambient_light_energy = 0.6
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55, 30, 0)
+	sun.shadow_enabled = true
+	add_child(sun)
+
+
+func _build_camera(grid_size: Vector2i) -> void:
+	var camera := Camera3D.new()
+	camera.fov = 40.0
+	var span := maxf(grid_size.x, grid_size.y * 1.7)
+	camera.position = Vector3(0, span * 1.05, span * 0.8)
+	add_child(camera)
+	camera.look_at(Vector3(0, 0, 0.6), Vector3.UP)
+	camera.current = true
