@@ -8,6 +8,12 @@ extends Node
 ## Así el mismo código sirve para co-op local, online o mixto.
 ##
 ## Para sumarse a la partida: apretar "agarrar" en un dispositivo libre.
+##
+## Menús y joysticks: Godot trae las acciones ui_* (ui_up, ui_accept...) con un
+## mapeo de joystick propio que con algunos mandos (PS4, DS4Windows, Steam Input)
+## no responde. Para que TODOS los mandos anden igual, acá se sacan los eventos de
+## joystick de esas acciones y se "inyectan" a partir de la misma lectura directa
+## que usa el gameplay. El teclado y el mouse siguen por el camino normal de Godot.
 
 signal player_joined(slot: int)
 
@@ -44,13 +50,28 @@ const KEYBOARD_LAYOUTS := {
 	},
 }
 
-## Botones de joystick (nomenclatura Xbox: A abajo, B derecha, X izquierda).
+## Botones de joystick por POSICIÓN (Godot usa nombres Xbox para todos los mandos):
+##   abajo   = A (Xbox) / Cruz (PlayStation)
+##   derecha = B (Xbox) / Círculo (PlayStation)
+##   izq.    = X (Xbox) / Cuadrado (PlayStation)
+##   Start   = Menu (Xbox) / Options (PlayStation)
 const JOY_GRAB := JOY_BUTTON_A
 const JOY_ACTION := JOY_BUTTON_X
 const JOY_DASH := JOY_BUTTON_B
+const JOY_MENU_ACCEPT := JOY_BUTTON_A
+const JOY_MENU_CANCEL := JOY_BUTTON_B
 const _JOY_POLLED := [
-	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X,
+	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_START,
 	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT,
+]
+
+## Navegación de menús con joystick.
+const MENU_STICK_THRESHOLD := 0.5
+const MENU_REPEAT_DELAY := 0.4   ## Segundos manteniendo una dirección antes de repetir.
+const MENU_REPEAT_RATE := 0.12   ## Segundos entre repeticiones.
+const _UI_ACTIONS := [
+	"ui_accept", "ui_select", "ui_cancel", "ui_up", "ui_down", "ui_left", "ui_right",
+	"ui_focus_next", "ui_focus_prev", "ui_page_up", "ui_page_down", "ui_home", "ui_end",
 ]
 
 var accepting_joins := true
@@ -59,19 +80,23 @@ var _devices: Array[String] = []    # dispositivo por slot: "kb1", "kb2", "joy:0
 var _inputs: Array[SlotInput] = []
 var _joy_now := {}                  # joy_id -> {boton: bool} de este frame
 var _joy_prev := {}                 # idem, frame anterior
+var _menu_dir := Vector2i.ZERO
+var _menu_repeat := 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_keyboard_actions()
 	_setup_pause_action()
+	_strip_joypad_from_ui_actions()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_poll_joypads()
 	for slot in _devices.size():
 		_sample(slot)
 	_check_joins()
+	_update_menu_input(delta)
 	_joy_prev = _joy_now.duplicate(true)
 
 
@@ -96,7 +121,11 @@ func device_label(slot: int) -> String:
 			return "Teclado izq."
 		"kb2":
 			return "Teclado der."
-	return "Joystick %d" % (int(dev.trim_prefix("joy:")) + 1)
+	var joy := int(dev.trim_prefix("joy:"))
+	var joy_name := Input.get_joy_name(joy)
+	if joy_name.is_empty():
+		return "Joystick %d" % (joy + 1)
+	return "Joystick %d (%s)" % [joy + 1, joy_name]
 
 
 # --- Internos ------------------------------------------------------------------
@@ -116,8 +145,8 @@ func _setup_keyboard_actions() -> void:
 			InputMap.action_add_event(full, ev)
 
 
-## "pause": Esc o P en el teclado, Start en cualquier joystick.
-## Los menús usan además las acciones ui_* que trae Godot (flechas, Enter, A, B...).
+## "pause": Esc o P en el teclado. El Start/Options de los joysticks se inyecta
+## desde _update_menu_input().
 func _setup_pause_action() -> void:
 	if InputMap.has_action("pause"):
 		return
@@ -126,10 +155,85 @@ func _setup_pause_action() -> void:
 		var key := InputEventKey.new()
 		key.physical_keycode = keycode
 		InputMap.action_add_event("pause", key)
-	var start := InputEventJoypadButton.new()
-	start.device = -1  # cualquier joystick
-	start.button_index = JOY_BUTTON_START
-	InputMap.action_add_event("pause", start)
+
+
+func _strip_joypad_from_ui_actions() -> void:
+	for action: String in _UI_ACTIONS:
+		if not InputMap.has_action(action):
+			continue
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				InputMap.action_erase_event(action, event)
+
+
+## Traduce la lectura directa de TODOS los joysticks a acciones de menú.
+func _update_menu_input(delta: float) -> void:
+	var dir := Vector2i.ZERO
+	var accept := false
+	var cancel := false
+	var pause := false
+	for joy: int in _joy_now:
+		if dir == Vector2i.ZERO:
+			dir = _joy_menu_direction(joy)
+		accept = accept or _joy_just(joy, JOY_MENU_ACCEPT)
+		cancel = cancel or _joy_just(joy, JOY_MENU_CANCEL)
+		pause = pause or _joy_just(joy, JOY_BUTTON_START)
+
+	if dir != _menu_dir:
+		_menu_dir = dir
+		_menu_repeat = MENU_REPEAT_DELAY
+		if dir != Vector2i.ZERO:
+			_inject_direction(dir)
+	elif dir != Vector2i.ZERO:
+		_menu_repeat -= delta
+		if _menu_repeat <= 0.0:
+			_menu_repeat = MENU_REPEAT_RATE
+			_inject_direction(dir)
+
+	if accept:
+		_inject("ui_accept")
+	if cancel:
+		_inject("ui_cancel")
+	if pause:
+		_inject("pause")
+
+
+func _joy_menu_direction(joy: int) -> Vector2i:
+	var v := Vector2(
+		float(_joy_down(joy, JOY_BUTTON_DPAD_RIGHT)) - float(_joy_down(joy, JOY_BUTTON_DPAD_LEFT)),
+		float(_joy_down(joy, JOY_BUTTON_DPAD_DOWN)) - float(_joy_down(joy, JOY_BUTTON_DPAD_UP)))
+	var stick := Vector2(
+		Input.get_joy_axis(joy, JOY_AXIS_LEFT_X),
+		Input.get_joy_axis(joy, JOY_AXIS_LEFT_Y))
+	if v == Vector2.ZERO and stick.length() >= MENU_STICK_THRESHOLD:
+		v = stick
+	if v == Vector2.ZERO:
+		return Vector2i.ZERO
+	if absf(v.x) > absf(v.y):
+		return Vector2i(int(signf(v.x)), 0)
+	return Vector2i(0, int(signf(v.y)))
+
+
+func _inject_direction(dir: Vector2i) -> void:
+	if dir.x < 0:
+		_inject("ui_left")
+	elif dir.x > 0:
+		_inject("ui_right")
+	elif dir.y < 0:
+		_inject("ui_up")
+	else:
+		_inject("ui_down")
+
+
+func _inject(action: String) -> void:
+	var press := InputEventAction.new()
+	press.action = action
+	press.pressed = true
+	Input.parse_input_event(press)
+	var release := InputEventAction.new()
+	release.action = action
+	release.pressed = false
+	Input.parse_input_event(release)
 
 
 func _poll_joypads() -> void:

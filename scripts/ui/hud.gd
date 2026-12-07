@@ -3,7 +3,7 @@ extends CanvasLayer
 ## HUD: pedidos arriba a la izquierda, tiempo y puntos arriba a la derecha,
 ## mensajes grandes al centro (unirse, cuenta regresiva, resultados).
 
-const JOIN_HINT := "Para sumarte: Espacio (teclado izq.)  ·  Ctrl der. (teclado der.)  ·  A (joystick)"
+const JOIN_HINT := "Para sumarte: Espacio (teclado izq.)  ·  Ctrl der. (teclado der.)  ·  A / Cruz (joystick)"
 
 var level: Level
 
